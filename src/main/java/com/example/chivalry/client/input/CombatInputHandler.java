@@ -1,5 +1,6 @@
 package com.example.chivalry.client.input;
 
+import com.example.chivalry.client.anim.Animations;
 import com.example.chivalry.client.combat.ClientCombatState;
 import com.example.chivalry.combat.AttackDirection;
 import com.example.chivalry.config.ClientConfig;
@@ -47,6 +48,7 @@ public final class CombatInputHandler {
             combatMode = false;
             ClientCombatState.reset();
             blockHeld = false;
+            Animations.clear();
             return;
         }
         if (!minecraft.player.isAlive()) {
@@ -54,6 +56,7 @@ public final class CombatInputHandler {
         }
         if (!minecraft.isPaused()) {
             ClientCombatState.tick();
+            Animations.tick();
         }
         if (blockHeld && (!minecraft.options.keyUse.isDown() || minecraft.screen != null || !combatMode)) {
             blockHeld = false;

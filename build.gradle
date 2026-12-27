@@ -11,7 +11,7 @@ buildscript {
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'java'
 
-version = '0.4.0'
+version = '0.5.0'
 group = 'com.example.chivalry'
 archivesBaseName = 'chivalry-1.16.5'
 

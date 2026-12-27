@@ -2,19 +2,21 @@ package com.example.chivalry.combat;
 
 import com.example.chivalry.config.CommonConfig;
 import com.example.chivalry.network.ActionMessage;
+import com.example.chivalry.network.AnimationMessage;
 import com.example.chivalry.network.CombatNetwork;
 import com.example.chivalry.network.StateMessage;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.SwordItem;
+import net.minecraft.particles.ParticleTypes;
 import net.minecraft.util.DamageSource;
-import net.minecraft.util.Hand;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.SoundEvents;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.world.server.ServerWorld;
 import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -47,6 +49,7 @@ public final class ServerCombat {
         private float lastYaw;
         private float lastPitch;
         private int actions;
+        private int sentRevision;
     }
 
     private static Fighter fighter(ServerPlayerEntity player) {
@@ -104,7 +107,6 @@ public final class ServerCombat {
             if (before == CombatState.RELEASE) {
                 if (machine.getElapsed() == 0) {
                     fighter.struck.clear();
-                    player.swing(Hand.MAIN_HAND, true);
                     sound(player, SoundEvents.PLAYER_ATTACK_SWEEP);
                 }
                 sweep(fighter);
@@ -216,6 +218,9 @@ public final class ServerCombat {
         }
         player.displayClientMessage(new TranslationTextComponent(
                 "chivalry.defense." + defense.name().toLowerCase(java.util.Locale.ROOT)), true);
+        Vector3d front = player.getEyePosition(1.0F).add(player.getViewVector(1.0F).scale(0.8D));
+        ((ServerWorld) player.level).sendParticles(ParticleTypes.CRIT, front.x, front.y - 0.2D, front.z,
+                12, 0.1D, 0.1D, 0.1D, 0.35D);
         sound(player, defense == CombatMachine.Defense.GUARD_BREAK
                 ? SoundEvents.SHIELD_BREAK : SoundEvents.SHIELD_BLOCK);
     }
@@ -227,9 +232,25 @@ public final class ServerCombat {
 
     private static void sync(Fighter fighter) {
         CombatMachine machine = fighter.machine;
+        if (machine.getRevision() != fighter.sentRevision) {
+            fighter.sentRevision = machine.getRevision();
+            CombatNetwork.sendToWatchers(fighter.player, new AnimationMessage(fighter.player.getId(), machine));
+        }
         if (machine.dirty) {
             machine.dirty = false;
             CombatNetwork.sendTo(fighter.player, new StateMessage(machine));
+        }
+    }
+
+    /** Someone came into view of a fighter who is already in the middle of an action. */
+    @SubscribeEvent
+    public void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof ServerPlayerEntity) {
+            Fighter fighter = FIGHTERS.get(event.getTarget().getUUID());
+            if (fighter != null) {
+                CombatNetwork.sendTo((ServerPlayerEntity) event.getPlayer(),
+                        new AnimationMessage(event.getTarget().getId(), fighter.machine));
+            }
         }
     }
 

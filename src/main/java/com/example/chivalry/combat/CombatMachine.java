@@ -22,6 +22,7 @@ public final class CombatMachine {
     private boolean morphed;
     private boolean landed;
     private float stamina;
+    private int revision;
     public boolean dirty = true;
 
     public CombatMachine(CombatRules rules) {
@@ -34,6 +35,8 @@ public final class CombatMachine {
     public int getElapsed() { return elapsed; }
     public int getDuration() { return duration; }
     public float getStamina() { return stamina; }
+    /** Grows with every state change. */
+    public int getRevision() { return revision; }
     public boolean hasRiposte() { return riposte > 0; }
     public boolean hasLanded() { return landed; }
     public void markLanded() { landed = true; }
@@ -221,6 +224,7 @@ public final class CombatMachine {
         state = next;
         elapsed = 0;
         duration = ticks;
+        revision++;
         dirty = true;
     }
 }
