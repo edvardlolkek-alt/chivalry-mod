@@ -1,7 +1,10 @@
 package com.example.chivalry;
 
 import com.example.chivalry.client.ClientSetup;
+import com.example.chivalry.combat.ServerCombat;
 import com.example.chivalry.config.CommonConfig;
+import com.example.chivalry.network.CombatNetwork;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.DistExecutor;
@@ -22,10 +25,12 @@ public class ChivalryMod {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, CommonConfig.SPEC);
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         modBus.addListener(this::onCommonSetup);
+        MinecraftForge.EVENT_BUS.register(new ServerCombat());
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientSetup.init(modBus));
     }
 
     private void onCommonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(CombatNetwork::register);
         LOGGER.info("Chivalry Combat Overhaul loaded");
     }
 }

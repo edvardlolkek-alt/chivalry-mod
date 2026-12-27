@@ -1,7 +1,12 @@
 package com.example.chivalry.client.input;
 
+import com.example.chivalry.client.combat.ClientAttackState;
 import com.example.chivalry.combat.AttackDirection;
 import com.example.chivalry.config.ClientConfig;
+import com.example.chivalry.network.AttackRequestMessage;
+import com.example.chivalry.network.CombatNetwork;
+import net.minecraft.item.SwordItem;
+import net.minecraftforge.client.event.InputEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
 import net.minecraft.util.text.TranslationTextComponent;
@@ -39,7 +44,11 @@ public final class CombatInputHandler {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) {
             combatMode = false;
+            ClientAttackState.reset();
             return;
+        }
+        if (!minecraft.isPaused()) {
+            ClientAttackState.tick();
         }
         while (KeyBindings.COMBAT_MODE.consumeClick()) {
             combatMode = !combatMode;
@@ -47,6 +56,22 @@ public final class CombatInputHandler {
             detector.clearSamples();
             minecraft.player.displayClientMessage(new TranslationTextComponent(
                     combatMode ? "chivalry.combat_mode.on" : "chivalry.combat_mode.off"), true);
+        }
+    }
+
+    /** In combat mode a sword click starts a directed attack instead of the vanilla hit. */
+    @SubscribeEvent
+    public void onClick(InputEvent.ClickInputEvent event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!event.isAttack() || !combatMode || minecraft.player == null
+                || !(minecraft.player.getMainHandItem().getItem() instanceof SwordItem)) {
+            return;
+        }
+        event.setCanceled(true);
+        event.setSwingHand(false);
+        if (ClientAttackState.canRequest()) {
+            ClientAttackState.requested();
+            CombatNetwork.sendToServer(new AttackRequestMessage(detector.getDirection()));
         }
     }
 

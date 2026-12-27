@@ -10,5 +10,8 @@
   "chivalry.direction.overhead": "Overhead",
   "chivalry.direction.slash_left": "Slash left",
   "chivalry.direction.slash_right": "Slash right",
-  "chivalry.direction.stab": "Stab"
+  "chivalry.direction.stab": "Stab",
+  "chivalry.phase.windup": "Windup",
+  "chivalry.phase.release": "Release",
+  "chivalry.phase.recovery": "Recovery"
 }

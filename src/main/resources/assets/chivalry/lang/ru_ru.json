@@ -10,5 +10,8 @@
   "chivalry.direction.overhead": "Удар сверху",
   "chivalry.direction.slash_left": "Удар слева",
   "chivalry.direction.slash_right": "Удар справа",
-  "chivalry.direction.stab": "Укол"
+  "chivalry.direction.stab": "Укол",
+  "chivalry.phase.windup": "Замах",
+  "chivalry.phase.release": "Удар",
+  "chivalry.phase.recovery": "Восстановление"
 }

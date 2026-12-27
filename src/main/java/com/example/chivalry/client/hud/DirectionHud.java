@@ -1,9 +1,11 @@
 package com.example.chivalry.client.hud;
 
+import com.example.chivalry.client.combat.ClientAttackState;
 import com.example.chivalry.client.input.CombatInputHandler;
 import com.example.chivalry.combat.AttackDirection;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.AbstractGui;
 import net.minecraft.client.resources.I18n;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -29,7 +31,8 @@ public final class DirectionHud {
         MatrixStack matrix = event.getMatrixStack();
         int x = minecraft.getWindow().getGuiScaledWidth() / 2;
         int y = minecraft.getWindow().getGuiScaledHeight() / 2;
-        AttackDirection direction = input.getDirection();
+        boolean attacking = ClientAttackState.isAttacking();
+        AttackDirection direction = attacking ? ClientAttackState.getDirection() : input.getDirection();
 
         draw(minecraft, matrix, "^", x, y - RADIUS, direction == AttackDirection.OVERHEAD);
         draw(minecraft, matrix, "v", x, y + RADIUS, direction == AttackDirection.STAB);
@@ -38,6 +41,15 @@ public final class DirectionHud {
 
         String name = I18n.get(direction.translationKey());
         minecraft.font.drawShadow(matrix, name, x - minecraft.font.width(name) / 2.0F, y + RADIUS + 10, ACTIVE);
+
+        if (attacking) {
+            int top = y + RADIUS + 22;
+            AbstractGui.fill(matrix, x - 30, top, x + 30, top + 3, 0x80000000);
+            AbstractGui.fill(matrix, x - 30, top, x - 30 + Math.round(60 * ClientAttackState.getProgress()),
+                    top + 3, ACTIVE);
+            String phase = I18n.get(ClientAttackState.getPhase().translationKey());
+            minecraft.font.drawShadow(matrix, phase, x - minecraft.font.width(phase) / 2.0F, top + 6, IDLE | 0xFF000000);
+        }
     }
 
     private void draw(Minecraft minecraft, MatrixStack matrix, String symbol, int x, int y, boolean active) {
