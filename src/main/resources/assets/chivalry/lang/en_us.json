@@ -1,0 +1,14 @@
+{
+  "key.categories.chivalry": "Chivalry combat",
+  "key.chivalry.combat_mode": "Combat mode",
+  "key.chivalry.overhead": "Overhead",
+  "key.chivalry.slash_left": "Slash left",
+  "key.chivalry.slash_right": "Slash right",
+  "key.chivalry.stab": "Stab",
+  "chivalry.combat_mode.on": "Combat mode on",
+  "chivalry.combat_mode.off": "Combat mode off",
+  "chivalry.direction.overhead": "Overhead",
+  "chivalry.direction.slash_left": "Slash left",
+  "chivalry.direction.slash_right": "Slash right",
+  "chivalry.direction.stab": "Stab"
+}

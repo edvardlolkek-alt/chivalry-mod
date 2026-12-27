@@ -1,6 +1,10 @@
 package com.example.chivalry;
 
+import com.example.chivalry.client.ClientSetup;
 import com.example.chivalry.config.CommonConfig;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
@@ -16,7 +20,9 @@ public class ChivalryMod {
 
     public ChivalryMod() {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, CommonConfig.SPEC);
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::onCommonSetup);
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        modBus.addListener(this::onCommonSetup);
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientSetup.init(modBus));
     }
 
     private void onCommonSetup(FMLCommonSetupEvent event) {

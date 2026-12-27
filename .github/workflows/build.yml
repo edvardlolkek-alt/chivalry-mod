@@ -5,15 +5,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Arrange files
-        run: |
-          J=src/main/java/com/example/chivalry
-          R=src/main/resources
-          mkdir -p $J/config $R/META-INF
-          mv ChivalryMod.java $J/
-          mv CommonConfig.java $J/config/
-          mv mods.toml $R/META-INF/
-          mv pack.mcmeta $R/
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

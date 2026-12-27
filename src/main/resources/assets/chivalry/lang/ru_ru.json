@@ -1,0 +1,14 @@
+{
+  "key.categories.chivalry": "Chivalry: бой",
+  "key.chivalry.combat_mode": "Боевой режим",
+  "key.chivalry.overhead": "Удар сверху",
+  "key.chivalry.slash_left": "Удар слева",
+  "key.chivalry.slash_right": "Удар справа",
+  "key.chivalry.stab": "Укол",
+  "chivalry.combat_mode.on": "Боевой режим включён",
+  "chivalry.combat_mode.off": "Боевой режим выключен",
+  "chivalry.direction.overhead": "Удар сверху",
+  "chivalry.direction.slash_left": "Удар слева",
+  "chivalry.direction.slash_right": "Удар справа",
+  "chivalry.direction.stab": "Укол"
+}
