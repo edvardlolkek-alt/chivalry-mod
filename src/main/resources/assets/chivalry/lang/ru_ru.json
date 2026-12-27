@@ -11,7 +11,15 @@
   "chivalry.direction.slash_left": "Удар слева",
   "chivalry.direction.slash_right": "Удар справа",
   "chivalry.direction.stab": "Укол",
-  "chivalry.phase.windup": "Замах",
-  "chivalry.phase.release": "Удар",
-  "chivalry.phase.recovery": "Восстановление"
+  "chivalry.state.idle": "Готов",
+  "chivalry.state.windup": "Замах",
+  "chivalry.state.release": "Удар",
+  "chivalry.state.recovery": "Восстановление",
+  "chivalry.state.block": "Защита",
+  "chivalry.state.stagger": "Оглушение",
+  "chivalry.defense.parry": "Парирование!",
+  "chivalry.defense.block": "Блок",
+  "chivalry.defense.guard_break": "Защита пробита!",
+  "chivalry.defense.counter": "Контрудар!",
+  "chivalry.riposte_ready": "RIPOSTE: бей!"
 }

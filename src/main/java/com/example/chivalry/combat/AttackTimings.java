@@ -11,18 +11,4 @@ public final class AttackTimings {
         this.release = release;
         this.recovery = recovery;
     }
-
-    public int total() {
-        return windup + release + recovery;
-    }
-
-    public AttackPhase phaseAt(int elapsed) {
-        if (elapsed < windup) {
-            return AttackPhase.WINDUP;
-        }
-        if (elapsed < windup + release) {
-            return AttackPhase.RELEASE;
-        }
-        return elapsed < total() ? AttackPhase.RECOVERY : AttackPhase.DONE;
-    }
 }

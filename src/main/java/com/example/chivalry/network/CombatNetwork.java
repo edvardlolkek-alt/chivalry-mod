@@ -8,7 +8,7 @@ import net.minecraftforge.fml.network.PacketDistributor;
 import net.minecraftforge.fml.network.simple.SimpleChannel;
 
 public final class CombatNetwork {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(ChivalryMod.MOD_ID, "main"),
             () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -17,17 +17,17 @@ public final class CombatNetwork {
     }
 
     public static void register() {
-        CHANNEL.registerMessage(0, AttackRequestMessage.class, AttackRequestMessage::encode,
-                AttackRequestMessage::decode, AttackRequestMessage::handle);
-        CHANNEL.registerMessage(1, AttackStartedMessage.class, AttackStartedMessage::encode,
-                AttackStartedMessage::decode, AttackStartedMessage::handle);
+        CHANNEL.registerMessage(0, ActionMessage.class, ActionMessage::encode,
+                ActionMessage::decode, ActionMessage::handle);
+        CHANNEL.registerMessage(1, StateMessage.class, StateMessage::encode,
+                StateMessage::decode, StateMessage::handle);
     }
 
-    public static void sendToServer(AttackRequestMessage message) {
+    public static void sendToServer(ActionMessage message) {
         CHANNEL.sendToServer(message);
     }
 
-    public static void sendTo(ServerPlayerEntity player, AttackStartedMessage message) {
+    public static void sendTo(ServerPlayerEntity player, StateMessage message) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
     }
 }

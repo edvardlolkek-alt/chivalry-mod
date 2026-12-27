@@ -1,9 +1,9 @@
 package com.example.chivalry.client.input;
 
-import com.example.chivalry.client.combat.ClientAttackState;
+import com.example.chivalry.client.combat.ClientCombatState;
 import com.example.chivalry.combat.AttackDirection;
 import com.example.chivalry.config.ClientConfig;
-import com.example.chivalry.network.AttackRequestMessage;
+import com.example.chivalry.network.ActionMessage;
 import com.example.chivalry.network.CombatNetwork;
 import net.minecraft.item.SwordItem;
 import net.minecraftforge.client.event.InputEvent;
@@ -27,6 +27,7 @@ public final class CombatInputHandler {
     private double lastY;
     private boolean hasLast;
     private boolean combatMode;
+    private boolean blockHeld;
 
     public boolean isCombatMode() {
         return combatMode;
@@ -44,11 +45,19 @@ public final class CombatInputHandler {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) {
             combatMode = false;
-            ClientAttackState.reset();
+            ClientCombatState.reset();
+            blockHeld = false;
             return;
         }
+        if (!minecraft.player.isAlive()) {
+            ClientCombatState.reset();
+        }
         if (!minecraft.isPaused()) {
-            ClientAttackState.tick();
+            ClientCombatState.tick();
+        }
+        if (blockHeld && (!minecraft.options.keyUse.isDown() || minecraft.screen != null || !combatMode)) {
+            blockHeld = false;
+            send(ActionMessage.Type.BLOCK_RELEASE);
         }
         while (KeyBindings.COMBAT_MODE.consumeClick()) {
             combatMode = !combatMode;
@@ -59,20 +68,26 @@ public final class CombatInputHandler {
         }
     }
 
-    /** In combat mode a sword click starts a directed attack instead of the vanilla hit. */
+    /** In combat mode the sword's clicks become attack and block requests. */
     @SubscribeEvent
     public void onClick(InputEvent.ClickInputEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (!event.isAttack() || !combatMode || minecraft.player == null
+        if (!(event.isAttack() || event.isUseItem()) || !combatMode || minecraft.player == null
                 || !(minecraft.player.getMainHandItem().getItem() instanceof SwordItem)) {
             return;
         }
         event.setCanceled(true);
         event.setSwingHand(false);
-        if (ClientAttackState.canRequest()) {
-            ClientAttackState.requested();
-            CombatNetwork.sendToServer(new AttackRequestMessage(detector.getDirection()));
+        if (event.isAttack()) {
+            send(ActionMessage.Type.ATTACK);
+        } else if (!blockHeld) {
+            blockHeld = true;
+            send(ActionMessage.Type.BLOCK_PRESS);
         }
+    }
+
+    private void send(ActionMessage.Type type) {
+        CombatNetwork.sendToServer(new ActionMessage(type, detector.getDirection()));
     }
 
     @SubscribeEvent

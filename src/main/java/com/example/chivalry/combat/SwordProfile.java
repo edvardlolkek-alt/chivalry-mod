@@ -22,18 +22,6 @@ public final class SwordProfile {
         }
     }
 
-    /** Smallest cosine between the look vector and the target that still counts as a hit. */
-    public static double minAimCos(AttackDirection direction) {
-        switch (direction) {
-            case STAB:
-                return 0.92D;
-            case OVERHEAD:
-                return 0.80D;
-            default:
-                return 0.55D;
-        }
-    }
-
     public static float damageMultiplier(AttackDirection direction) {
         switch (direction) {
             case OVERHEAD:

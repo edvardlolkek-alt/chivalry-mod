@@ -11,7 +11,15 @@
   "chivalry.direction.slash_left": "Slash left",
   "chivalry.direction.slash_right": "Slash right",
   "chivalry.direction.stab": "Stab",
-  "chivalry.phase.windup": "Windup",
-  "chivalry.phase.release": "Release",
-  "chivalry.phase.recovery": "Recovery"
+  "chivalry.state.idle": "Ready",
+  "chivalry.state.windup": "Windup",
+  "chivalry.state.release": "Release",
+  "chivalry.state.recovery": "Recovery",
+  "chivalry.state.block": "Block",
+  "chivalry.state.stagger": "Stagger",
+  "chivalry.defense.parry": "Parry!",
+  "chivalry.defense.block": "Block",
+  "chivalry.defense.guard_break": "Guard broken!",
+  "chivalry.defense.counter": "Counter!",
+  "chivalry.riposte_ready": "RIPOSTE: strike!"
 }
