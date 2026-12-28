@@ -11,6 +11,7 @@ public final class CommonConfig {
     public static final ForgeConfigSpec.IntValue REGEN_DELAY;
     public static final ForgeConfigSpec.IntValue PARRY_WINDOW;
     public static final ForgeConfigSpec.DoubleValue WINDUP_SCALE;
+    public static final ForgeConfigSpec.IntValue MAX_COMPENSATION_MS;
     public static final ForgeConfigSpec.BooleanValue MIRROR_SLASH_COUNTER;
 
     static {
@@ -24,6 +25,8 @@ public final class CommonConfig {
         REGEN_DELAY = builder.defineInRange("staminaRegenDelayTicks", 20, 0, 200);
         WINDUP_SCALE = builder.comment("Windup length compared with Chivalry 2 (1.0 = same, very fast)")
                 .defineInRange("windupScale", 2.0D, 1.0D, 4.0D);
+        MAX_COMPENSATION_MS = builder.comment("Most ping (ms) that hit detection and parry make up for, 0 = off")
+                .defineInRange("maxLagCompensationMs", 200, 0, 500);
         PARRY_WINDOW = builder.defineInRange("parryWindowTicks", 5, 1, 20);
         MIRROR_SLASH_COUNTER = builder.comment("Counter a slash with the opposite slash")
                 .define("mirrorSlashCounter", false);

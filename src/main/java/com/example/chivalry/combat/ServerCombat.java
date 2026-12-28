@@ -14,6 +14,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.potion.EffectInstance;
 import net.minecraft.potion.Effects;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.particles.ParticleTypes;
@@ -48,6 +49,8 @@ public final class ServerCombat {
     private static final int MAX_ACTIONS_PER_SECOND = 20;
     /** True while this mod itself deals damage, so it is not treated as a mob hit. */
     private static boolean dealingDamage;
+    private static final Map<UUID, PositionHistory> HISTORY = new HashMap<>();
+    private static final double[] OFFSET = new double[3];
     private static final UUID PIERCE_ID = UUID.fromString("6c1d3c5e-8a0f-4c1e-9d43-0b8f4b7a1a01");
     private static final UUID WEIGHT_ID = UUID.fromString("6c1d3c5e-8a0f-4c1e-9d43-0b8f4b7a1a02");
 
@@ -59,6 +62,7 @@ public final class ServerCombat {
         private float lastPitch;
         private int actions;
         private int sentRevision;
+        private int stateRevision = -1;
     }
 
     private static Fighter fighter(ServerPlayerEntity player) {
@@ -137,6 +141,17 @@ public final class ServerCombat {
         }
     }
 
+    private static int lagTicks(ServerPlayerEntity player) {
+        return Math.min(player.latency, CommonConfig.MAX_COMPENSATION_MS.get()) / 50;
+    }
+
+    private static boolean isFriend(ServerPlayerEntity player, LivingEntity target) {
+        if (target instanceof TameableEntity && ((TameableEntity) target).isOwnedBy(player)) {
+            return true;
+        }
+        return player.getTeam() != null && player.isAlliedTo(target) && !player.getTeam().isAllowFriendlyFire();
+    }
+
     private static void sweep(Fighter fighter) {
         ServerPlayerEntity player = fighter.player;
         CombatMachine machine = fighter.machine;
@@ -153,8 +168,16 @@ public final class ServerCombat {
                 return;
             }
             AxisAlignedBB box = target.getBoundingBox();
+            if (target instanceof ServerPlayerEntity) {
+                PositionHistory history = HISTORY.get(target.getUUID());
+                if (history != null) {
+                    history.offset(lagTicks(player), OFFSET);
+                    box = box.move(OFFSET[0], OFFSET[1], OFFSET[2]);
+                }
+            }
             Vector3d center = box.getCenter();
-            if (fighter.struck.contains(target.getId()) || !player.canSee(target)
+            // Allies and own pets neither take damage nor stop the swing.
+            if (isFriend(player, target) || fighter.struck.contains(target.getId()) || !player.canSee(target)
                     || !BladeSweep.hits(machine.getDirection(), machine.getElapsed(), machine.getDuration(),
                     fighter.lastYaw, player.yRot, fighter.lastPitch, player.xRot,
                     center.x - eye.x, box.minY - eye.y, box.maxY - eye.y, center.z - eye.z,
@@ -176,6 +199,7 @@ public final class ServerCombat {
                 return;
             }
             Fighter defender = fighter((ServerPlayerEntity) target);
+            defender.machine.setParryGrace(Math.min(3, lagTicks(defender.player) / 2));
             CombatMachine.Defense defense =
                     defender.machine.defend(direction, facing(defender.player, player), weapon.type.blockDrain * (weapon.has(Trait.CRUSH_BLOCK) ? 1.5F : 1.0F));
             announce(defender.player, defense);
@@ -280,6 +304,8 @@ public final class ServerCombat {
     @SubscribeEvent
     public void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayerEntity) {
+            HISTORY.computeIfAbsent(event.player.getUUID(), id -> new PositionHistory())
+                    .add(event.player.getX(), event.player.getY(), event.player.getZ());
             updateWeight((ServerPlayerEntity) event.player,
                     Weapons.profile(event.player.getMainHandItem().getItem()));
         }
@@ -341,7 +367,9 @@ public final class ServerCombat {
             fighter.sentRevision = machine.getRevision();
             CombatNetwork.sendToWatchers(fighter.player, new AnimationMessage(fighter.player.getId(), machine));
         }
-        if (machine.dirty) {
+        // Stamina regeneration alone is sent less often, which matters with many players.
+        if (machine.dirty && (fighter.player.tickCount % 4 == 0 || machine.getRevision() != fighter.stateRevision)) {
+            fighter.stateRevision = machine.getRevision();
             machine.dirty = false;
             CombatNetwork.sendTo(fighter.player, new StateMessage(machine));
         }
@@ -362,10 +390,12 @@ public final class ServerCombat {
     @SubscribeEvent
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         FIGHTERS.remove(event.getPlayer().getUUID());
+        HISTORY.remove(event.getPlayer().getUUID());
     }
 
     @SubscribeEvent
     public void onServerStopped(FMLServerStoppedEvent event) {
         FIGHTERS.clear();
+        HISTORY.clear();
     }
 }

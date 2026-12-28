@@ -6,6 +6,8 @@ import com.example.chivalry.client.input.CombatInputHandler;
 import com.example.chivalry.client.input.KeyBindings;
 import com.example.chivalry.combat.AttackDirection;
 import com.example.chivalry.combat.CombatState;
+import com.example.chivalry.config.ClientConfig;
+import net.minecraft.util.math.MathHelper;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.AbstractGui;
@@ -65,7 +67,7 @@ public final class DirectionHud {
             label(minecraft, matrix, I18n.get("chivalry.riposte_ready"), x, top + 12, RED);
         }
 
-        drawThreat(minecraft, matrix, x, y - RADIUS - 24);
+        drawThreat(minecraft, matrix, x, y, y - RADIUS - 24);
         drawStamina(minecraft, matrix, x, height - 60);
         drawHelp(minecraft, matrix);
     }
@@ -84,24 +86,57 @@ public final class DirectionHud {
         }
     }
 
-    /** Warns about the closest player who is swinging at you. */
-    private void drawThreat(Minecraft minecraft, MatrixStack matrix, int x, int y) {
+    /**
+     * A red mark on a ring around the crosshair for every enemy swinging nearby (top = in front),
+     * the name of the closest swing, and one hint about what to do now.
+     */
+    private void drawThreat(Minecraft minecraft, MatrixStack matrix, int x, int y, int labelY) {
+        PlayerEntity me = minecraft.player;
         PlayerEntity closest = null;
-        double best = 36;
+        double best = Double.MAX_VALUE;
+        double closestAngle = 0;
         for (PlayerEntity other : minecraft.level.players()) {
-            double distance = other.distanceToSqr(minecraft.player);
-            if (other == minecraft.player || distance > best) {
+            double distance = other.distanceToSqr(me);
+            if (other == me || distance > 49 || me.isAlliedTo(other) || other.isSpectator()) {
                 continue;
             }
             CombatState state = Animations.get(other.getId()).getState();
-            if (state == CombatState.WINDUP || state == CombatState.RELEASE) {
-                closest = other;
+            if (state != CombatState.WINDUP && state != CombatState.RELEASE) {
+                continue;
+            }
+            double yaw = Math.toDegrees(Math.atan2(-(other.getX() - me.getX()), other.getZ() - me.getZ()));
+            double angle = MathHelper.wrapDegrees(yaw - me.yRot);
+            double radians = Math.toRadians(angle);
+            int markX = x + (int) Math.round(Math.sin(radians) * 58);
+            int markY = y - (int) Math.round(Math.cos(radians) * 58);
+            AbstractGui.fill(matrix, markX - 4, markY - 4, markX + 4, markY + 4, PANEL);
+            AbstractGui.fill(matrix, markX - 3, markY - 3, markX + 3, markY + 3, RED);
+            if (distance < best) {
                 best = distance;
+                closest = other;
+                closestAngle = angle;
             }
         }
         if (closest != null) {
             AttackDirection incoming = Animations.get(closest.getId()).getDirection();
-            label(minecraft, matrix, I18n.get("chivalry.threat", I18n.get(incoming.translationKey())), x, y, RED);
+            label(minecraft, matrix, I18n.get("chivalry.threat", I18n.get(incoming.translationKey())),
+                    x, labelY, RED);
+        }
+        if (!ClientConfig.HINTS.get()) {
+            return;
+        }
+        String hint = null;
+        if (ClientCombatState.hasRiposte()) {
+            hint = "riposte";
+        } else if (closest != null && Math.abs(closestAngle) > 70) {
+            hint = "turn";
+        } else if (closest != null) {
+            hint = "block";
+        } else if (ClientCombatState.getStaminaRatio() < 0.25F) {
+            hint = "tired";
+        }
+        if (hint != null) {
+            label(minecraft, matrix, I18n.get("chivalry.hint." + hint), x, y + 74, WHITE);
         }
     }
 

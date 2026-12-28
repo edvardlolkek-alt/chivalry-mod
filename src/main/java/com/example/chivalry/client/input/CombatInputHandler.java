@@ -7,6 +7,12 @@ import com.example.chivalry.config.ClientConfig;
 import com.example.chivalry.network.ActionMessage;
 import com.example.chivalry.network.CombatNetwork;
 import com.example.chivalry.weapon.Weapons;
+import com.example.chivalry.weapon.WeaponItem;
+import com.example.chivalry.combat.Trait;
+import com.example.chivalry.combat.WeaponProfile;
+import com.example.chivalry.client.gui.GuideScreen;
+import net.minecraft.item.Item;
+import net.minecraft.item.SwordItem;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
@@ -29,7 +35,9 @@ public final class CombatInputHandler {
     private boolean hasLast;
     private boolean combatMode;
     private boolean blockHeld;
-    private boolean helpShown = true;
+    private boolean helpShown;
+    private boolean greeted;
+    private Item lastHeld;
 
     public boolean isHelpShown() {
         return helpShown;
@@ -43,6 +51,20 @@ public final class CombatInputHandler {
         return detector.getDirection();
     }
 
+    private void setCombatMode(boolean on) {
+        combatMode = on;
+        hasLast = false;
+        detector.clearSamples();
+    }
+
+    private static boolean isDedicatedWeapon(Item item) {
+        if (item instanceof WeaponItem) {
+            WeaponProfile profile = ((WeaponItem) item).getProfile();
+            return !profile.has(Trait.MINES) && !profile.has(Trait.DIGS) && !profile.has(Trait.BREAKS_BLOCKS);
+        }
+        return item instanceof SwordItem;
+    }
+
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
@@ -54,6 +76,8 @@ public final class CombatInputHandler {
             ClientCombatState.reset();
             blockHeld = false;
             Animations.clear();
+            greeted = false;
+            lastHeld = null;
             return;
         }
         if (!minecraft.player.isAlive()) {
@@ -67,13 +91,27 @@ public final class CombatInputHandler {
             blockHeld = false;
             send(ActionMessage.Type.BLOCK_RELEASE);
         }
+        if (!greeted) {
+            greeted = true;
+            minecraft.player.displayClientMessage(new TranslationTextComponent("chivalry.welcome",
+                    KeyBindings.GUIDE.getTranslatedKeyMessage()), false);
+        }
+        Item held = minecraft.player.getMainHandItem().getItem();
+        if (held != lastHeld) {
+            lastHeld = held;
+            // Only real weapons switch the mode by themselves, so axes and tools keep working.
+            if (ClientConfig.AUTO_COMBAT.get()) {
+                setCombatMode(isDedicatedWeapon(held));
+            }
+        }
+        while (KeyBindings.GUIDE.consumeClick()) {
+            minecraft.setScreen(new GuideScreen());
+        }
         while (KeyBindings.HELP.consumeClick()) {
             helpShown = !helpShown;
         }
         while (KeyBindings.COMBAT_MODE.consumeClick()) {
-            combatMode = !combatMode;
-            hasLast = false;
-            detector.clearSamples();
+            setCombatMode(!combatMode);
             minecraft.player.displayClientMessage(new TranslationTextComponent(
                     combatMode ? "chivalry.combat_mode.on" : "chivalry.combat_mode.off"), true);
         }
