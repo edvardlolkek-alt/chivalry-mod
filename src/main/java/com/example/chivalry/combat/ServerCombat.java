@@ -5,10 +5,10 @@ import com.example.chivalry.network.ActionMessage;
 import com.example.chivalry.network.AnimationMessage;
 import com.example.chivalry.network.CombatNetwork;
 import com.example.chivalry.network.StateMessage;
+import com.example.chivalry.weapon.Weapons;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.item.SwordItem;
 import net.minecraft.particles.ParticleTypes;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.SoundCategory;
@@ -59,7 +59,7 @@ public final class ServerCombat {
     }
 
     private static boolean armed(ServerPlayerEntity player) {
-        return player.getMainHandItem().getItem() instanceof SwordItem;
+        return Weapons.isWeapon(player.getMainHandItem().getItem());
     }
 
     public static void onAction(ServerPlayerEntity player, ActionMessage.Type type, AttackDirection direction) {
@@ -67,6 +67,10 @@ public final class ServerCombat {
             return;
         }
         Fighter fighter = fighter(player);
+        WeaponProfile held = Weapons.profile(player.getMainHandItem().getItem());
+        if (held != null) {
+            fighter.machine.setWeapon(held);
+        }
         if (type == ActionMessage.Type.BLOCK_RELEASE) {
             fighter.machine.blockRelease();
         } else if (armed(player) && ++fighter.actions <= MAX_ACTIONS_PER_SECOND) {
@@ -100,8 +104,11 @@ public final class ServerCombat {
                 fighter.actions = 0;
             }
             CombatMachine machine = fighter.machine;
-            if (!armed(player)) {
+            WeaponProfile held = Weapons.profile(player.getMainHandItem().getItem());
+            if (held == null) {
                 machine.cancel();
+            } else {
+                machine.setWeapon(held);
             }
             CombatState before = machine.getState();
             if (before == CombatState.RELEASE) {
@@ -125,13 +132,15 @@ public final class ServerCombat {
         ServerPlayerEntity player = fighter.player;
         CombatMachine machine = fighter.machine;
         Vector3d eye = player.getEyePosition(1.0F);
-        double reach = SwordProfile.REACH;
+        WeaponProfile weapon = machine.getWeapon();
+        double reach = weapon.reach;
+        int maxTargets = machine.getDirection() == AttackDirection.STAB ? 1 : weapon.type.maxTargets;
         List<LivingEntity> targets = player.level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(reach + 1.5D),
                 entity -> entity != player && entity.isAlive());
 
         for (LivingEntity target : targets) {
-            if (machine.getState() != CombatState.RELEASE) {
+            if (machine.getState() != CombatState.RELEASE || fighter.struck.size() >= maxTargets) {
                 return;
             }
             AxisAlignedBB box = target.getBoundingBox();
@@ -152,13 +161,14 @@ public final class ServerCombat {
     private static void resolve(Fighter attacker, LivingEntity target) {
         ServerPlayerEntity player = attacker.player;
         AttackDirection direction = attacker.machine.getDirection();
+        WeaponProfile weapon = attacker.machine.getWeapon();
         if (target instanceof ServerPlayerEntity) {
             if (!player.canHarmPlayer((ServerPlayerEntity) target)) {
                 return;
             }
             Fighter defender = fighter((ServerPlayerEntity) target);
             CombatMachine.Defense defense =
-                    defender.machine.defend(direction, facing(defender.player, player));
+                    defender.machine.defend(direction, facing(defender.player, player), weapon.type.blockDrain);
             announce(defender.player, defense);
             if (defense != CombatMachine.Defense.HIT) {
                 player.displayClientMessage(new TranslationTextComponent(
@@ -175,12 +185,16 @@ public final class ServerCombat {
             }
         }
         float damage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE)
-                * SwordProfile.damageMultiplier(direction);
+                * weapon.damageMultiplier(direction)
+                * (1.0F + target.getArmorValue() * weapon.type.bonusPerArmorPoint);
         dealingDamage = true;
         try {
             target.hurt(DamageSource.playerAttack(player), damage);
         } finally {
             dealingDamage = false;
+        }
+        if (weapon.type == DamageType.BLUNT && direction != AttackDirection.STAB) {
+            attacker.machine.hitStop();
         }
     }
 

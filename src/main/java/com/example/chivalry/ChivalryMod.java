@@ -4,6 +4,7 @@ import com.example.chivalry.client.ClientSetup;
 import com.example.chivalry.combat.ServerCombat;
 import com.example.chivalry.config.CommonConfig;
 import com.example.chivalry.network.CombatNetwork;
+import com.example.chivalry.weapon.Weapons;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -25,6 +26,7 @@ public class ChivalryMod {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, CommonConfig.SPEC);
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         modBus.addListener(this::onCommonSetup);
+        Weapons.register(modBus);
         MinecraftForge.EVENT_BUS.register(new ServerCombat());
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientSetup.init(modBus));
     }

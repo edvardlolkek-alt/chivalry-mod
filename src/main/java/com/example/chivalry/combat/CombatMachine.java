@@ -8,6 +8,7 @@ public final class CombatMachine {
     public enum Defense { HIT, PARRY, BLOCK, GUARD_BREAK, COUNTER }
 
     private final CombatRules rules;
+    private WeaponProfile weapon = WeaponProfile.DEFAULT;
     private CombatState state = CombatState.IDLE;
     private AttackDirection direction = AttackDirection.SLASH_RIGHT;
     private AttackDirection queued;
@@ -30,6 +31,27 @@ public final class CombatMachine {
         this.stamina = rules.maxStamina;
     }
 
+    /** Changing weapons stops whatever the old one was doing. */
+    public void setWeapon(WeaponProfile next) {
+        if (next != weapon) {
+            cancel();
+            weapon = next;
+        }
+    }
+
+    /** A blunt swing stops in its target and recovers in half the time. */
+    public void hitStop() {
+        if (state == CombatState.RELEASE) {
+            if (queued != null) {
+                startCombo();
+            } else {
+                recoveryTicks = Math.max(4, recoveryTicks / 2);
+                enter(CombatState.RECOVERY, recoveryTicks);
+            }
+        }
+    }
+
+    public WeaponProfile getWeapon() { return weapon; }
     public CombatState getState() { return state; }
     public AttackDirection getDirection() { return direction; }
     public int getElapsed() { return elapsed; }
@@ -50,7 +72,7 @@ public final class CombatMachine {
             if (wanted != direction && !morphed && elapsed < duration - rules.pointOfNoReturn
                     && stamina >= rules.morphCost) {
                 spend(rules.morphCost);
-                AttackTimings timings = SwordProfile.timings(wanted);
+                AttackTimings timings = weapon.timings(wanted);
                 direction = wanted;
                 enter(CombatState.WINDUP, Math.max(4, timings.windup - 3));
                 releaseTicks = timings.release;
@@ -139,6 +161,11 @@ public final class CombatMachine {
      * @param facing   whether this fighter looks towards the attacker
      */
     public Defense defend(AttackDirection incoming, boolean facing) {
+        return defend(incoming, facing, 1.0F);
+    }
+
+    /** @param drain how much harder than usual the attacking weapon is to block */
+    public Defense defend(AttackDirection incoming, boolean facing, float drain) {
         if (facing && state == CombatState.BLOCK) {
             if (elapsed < rules.parryWindow) {
                 spend(rules.parryCost);
@@ -146,8 +173,8 @@ public final class CombatMachine {
                 riposte = rules.riposteWindow;
                 return Defense.PARRY;
             }
-            if (stamina > rules.blockCost) {
-                spend(rules.blockCost);
+            if (stamina > rules.blockCost * drain) {
+                spend(rules.blockCost * drain);
                 return Defense.BLOCK;
             }
             spend(stamina);
@@ -195,7 +222,7 @@ public final class CombatMachine {
     }
 
     private void startWindup(AttackDirection wanted, int faster) {
-        AttackTimings timings = SwordProfile.timings(wanted);
+        AttackTimings timings = weapon.timings(wanted);
         // An exhausted fighter still attacks, only slower.
         int slower = stamina < rules.attackCost ? 4 : 0;
         spend(rules.attackCost);

@@ -2,12 +2,12 @@ package com.example.chivalry.client.anim;
 
 import com.example.chivalry.client.input.CombatInputHandler;
 import com.example.chivalry.combat.CombatState;
+import com.example.chivalry.weapon.Weapons;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.player.ClientPlayerEntity;
 import net.minecraft.client.renderer.entity.PlayerRenderer;
 import net.minecraft.client.renderer.model.ItemCameraTransforms;
-import net.minecraft.item.SwordItem;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.vector.Quaternion;
 import net.minecraft.util.math.vector.Vector3f;
@@ -32,7 +32,7 @@ public final class FirstPersonAnimator {
         Minecraft minecraft = Minecraft.getInstance();
         ClientPlayerEntity player = minecraft.player;
         if (event.getHand() != Hand.MAIN_HAND || player == null
-                || !(event.getItemStack().getItem() instanceof SwordItem)) {
+                || !Weapons.isWeapon(event.getItemStack().getItem())) {
             return;
         }
         Animations.Actor actor = Animations.get(player.getId());

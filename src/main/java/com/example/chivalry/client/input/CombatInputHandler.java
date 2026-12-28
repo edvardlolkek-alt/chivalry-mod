@@ -6,7 +6,7 @@ import com.example.chivalry.combat.AttackDirection;
 import com.example.chivalry.config.ClientConfig;
 import com.example.chivalry.network.ActionMessage;
 import com.example.chivalry.network.CombatNetwork;
-import net.minecraft.item.SwordItem;
+import com.example.chivalry.weapon.Weapons;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
@@ -84,7 +84,7 @@ public final class CombatInputHandler {
     public void onClick(InputEvent.ClickInputEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
         if (!(event.isAttack() || event.isUseItem()) || !combatMode || minecraft.player == null
-                || !(minecraft.player.getMainHandItem().getItem() instanceof SwordItem)) {
+                || !Weapons.isWeapon(minecraft.player.getMainHandItem().getItem())) {
             return;
         }
         event.setCanceled(true);
@@ -103,7 +103,7 @@ public final class CombatInputHandler {
         Minecraft minecraft = Minecraft.getInstance();
         if (!combatMode || !ClientConfig.WHEEL_ATTACKS.get() || minecraft.player == null
                 || event.getScrollDelta() == 0
-                || !(minecraft.player.getMainHandItem().getItem() instanceof SwordItem)) {
+                || !Weapons.isWeapon(minecraft.player.getMainHandItem().getItem())) {
             return;
         }
         event.setCanceled(true);

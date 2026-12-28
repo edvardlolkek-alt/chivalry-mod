@@ -1,5 +1,8 @@
 package com.example.chivalry.client.anim;
 
+import com.example.chivalry.combat.CombatState;
+import com.example.chivalry.combat.WeaponProfile;
+import com.example.chivalry.weapon.Weapons;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.model.PlayerModel;
 import net.minecraft.entity.LivingEntity;
@@ -37,9 +40,13 @@ public final class CombatPlayerModel<T extends LivingEntity> extends PlayerModel
         rightArm.xRot = pose[AnimationLibrary.R_PITCH] * RAD;
         rightArm.yRot = pose[AnimationLibrary.R_YAW] * RAD + twist;
         rightArm.zRot = pose[AnimationLibrary.R_ROLL] * RAD;
-        leftArm.xRot = pose[AnimationLibrary.L_PITCH] * RAD;
-        leftArm.yRot = pose[AnimationLibrary.L_YAW] * RAD + twist;
-        leftArm.zRot = pose[AnimationLibrary.L_ROLL] * RAD;
+        // A one-handed weapon leaves the other arm free, except while blocking.
+        WeaponProfile weapon = Weapons.profile(entity.getMainHandItem().getItem());
+        if (weapon == null || weapon.twoHanded || actor.getState() == CombatState.BLOCK) {
+            leftArm.xRot = pose[AnimationLibrary.L_PITCH] * RAD;
+            leftArm.yRot = pose[AnimationLibrary.L_YAW] * RAD + twist;
+            leftArm.zRot = pose[AnimationLibrary.L_ROLL] * RAD;
+        }
 
         // Fighting stance while standing still.
         if (limbSwingAmount < 0.1F && !riding) {
