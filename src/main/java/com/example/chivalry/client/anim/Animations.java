@@ -38,6 +38,10 @@ public final class Animations {
             return direction;
         }
 
+        public int getStance() {
+            return stance;
+        }
+
         /** Switching weapons eases into the new way of holding it. */
         public void setStance(int next) {
             if (next != stance) {

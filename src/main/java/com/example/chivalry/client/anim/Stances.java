@@ -15,6 +15,14 @@ public final class Stances {
     private Stances() {
     }
 
+    /** Where the second hand sits, in skin pixels along the weapon from the first one. */
+    public static float offHand(int stance) {
+        if (stance == AnimationLibrary.SPEAR) {
+            return 9.0F;
+        }
+        return stance == AnimationLibrary.POLE ? 8.0F : -4.5F;
+    }
+
     public static int of(WeaponProfile weapon) {
         if ("spear".equals(weapon.id)) {
             return AnimationLibrary.SPEAR;

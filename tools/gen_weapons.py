@@ -257,23 +257,236 @@ def texture(shape, p, size=64):
                 img.putpixel((x, y), mix(near[0][:3], (16, 12, 18), 0.82) + (255,))
     return img
 
-def display(third, first):
-    def t(s): return {"rotation": [0, -90, 55], "translation": [0, round(4 + 6.96*(s-.85), 2), round(.5 - 1.23*(s-.85), 2)], "scale": [s]*3}
-    def f(s): return {"rotation": [0, -90, 25], "translation": [1.13, round(3.2 + 6.64*(s-.68), 2), round(1.13 + 2.42*(s-.68), 2)], "scale": [s]*3}
-    r = t(third); l = dict(r, rotation=[0, 90, -55]); fr = f(first); fl = dict(fr, rotation=[0, 90, -25])
-    return {"parent": "item/handheld", "display": {"thirdperson_righthand": r, "thirdperson_lefthand": l,
-            "firstperson_righthand": fr, "firstperson_lefthand": fl}}
+# ---- 3D models: real boxes instead of an extruded sprite. Units are skin pixels, y along the weapon,
+# 0 = the right hand, x = towards the cutting edge, z = thickness.
+UNIT = 1.6   # model units are shrunk by this and scaled back up by the display transform
+
+def materials():
+    base = {'steel': (176, 184, 198), 'edge': (222, 228, 238), 'dark': (92, 98, 112),
+            'wood': (128, 86, 50), 'leather': (74, 44, 30), 'brass': (188, 148, 66)}
+    for name, c in base.items():
+        img = Image.new('RGBA', (16, 16))
+        for x in range(16):
+            for y in range(16):
+                t = noise(x * 3 + 1, y * 7 + 2)
+                col = mix(c, (255, 255, 255) if t > .5 else (0, 0, 0), abs(t - .5) * .22)
+                if name == 'wood' and (x * 5 + y // 5) % 7 < 2: col = mix(col, (50, 30, 18), .35)
+                if name == 'leather' and (x + y) % 4 == 0: col = mix(col, (170, 115, 75), .4)
+                if name in ('steel', 'brass') and (y - x) % 11 == 0: col = mix(col, (255, 255, 255), .25)
+                img.putpixel((x, y), col + (255,))
+        img.save(f'{A}/textures/item/m_{name}.png')
+    return list(base)
+
+# length above the hand, length below, head size -- per weapon
+SIZES = {
+ 'longsword':(22,6), 'greatsword':(27,7), 'messer':(21,6), 'highland_sword':(30,8),
+ 'dane_axe':(24,8), 'battle_axe':(18,7), 'war_axe':(20,7), 'executioners_axe':(24,8), 'halberd':(27,10),
+ 'glaive':(27,9), 'poleaxe':(23,9), 'polehammer':(24,9), 'spear':(29,10), 'goedendag':(22,8),
+ 'maul':(20,7), 'heavy_mace':(17,6), 'two_handed_hammer':(20,7), 'war_club':(20,6), 'quarterstaff':(19,14),
+ 'sledgehammer':(19,7), 'shovel':(19,8), 'arming_sword':(17,4), 'short_sword':(13,4), 'falchion':(16,4),
+ 'cavalry_sword':(20,4), 'rapier':(21,4), 'dagger':(10,3), 'knife':(8,3), 'katar':(10,2), 'hand_axe':(12,4),
+ 'hatchet':(10,3), 'war_pick':(13,4), 'mace':(12,4), 'morning_star':(12,4), 'warhammer':(12,4),
+ 'cudgel':(11,3), 'short_spear':(23,9),
+}
+
+def boxes(wid, shape, p):
+    out = []
+    def box(x0, x1, y0, y1, z, mat, rot=None):
+        out.append((x0, y0, -z / 2, x1, y1, z / 2, mat, rot))
+    top, low = SIZES[wid]
+    head = p.get('head', 5)
+    def shaft(y1, thick=1.4):
+        box(-thick / 2, thick / 2, -low, y1, thick, 'wood')
+        box(-thick / 2 - .2, thick / 2 + .2, -2.5, 2.5, thick + .4, 'leather')
+        box(-thick / 2 - .15, thick / 2 + .15, -low, -low + 1.2, thick + .3, 'dark')
+    def point(y0, y1, half):       # a tapering spike on top
+        n = 4
+        for i in range(n):
+            h = half * (1 - i / n)
+            box(-h, h, y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n, max(.5, h), 'steel')
+    if shape == 'blade':
+        w = p['width'] * (.75 if wid != 'rapier' else .55)
+        hilt = low - 1.4
+        box(-.6, .6, -hilt, 2, 1.2, 'leather')
+        box(-1.1, 1.1, -low, -hilt, 1.8, 'brass')
+        g = p['guard'] * .72
+        box(-g, g, 2, 3.2, 1.6, 'brass')
+        if p.get('basket'):
+            box(g - .7, g, -2.5, 2, .8, 'brass'); box(.6, g, -3.2, -2.5, .8, 'brass')
+        if wid in ('longsword', 'greatsword', 'highland_sword'):
+            box(-g - .5, -g + .5, 1.6, 3.6, 1.9, 'brass'); box(g - .5, g + .5, 1.6, 3.6, 1.9, 'brass')
+        n = 10
+        start, end = 3.2, top - 3
+        for i in range(n):
+            t = (i + .5) / n
+            c = p.get('curve', 0) * .7 * t * t
+            half = w + p.get('widen', 0) * .7 * t
+            a, b = start + (end - start) * i / n, start + (end - start) * (i + 1) / n
+            if p.get('single'):
+                box(c - half * .8, c, a, b, .9, 'dark')
+                box(c, c + half, a, b, .6, 'edge')
+            else:
+                box(c - half, c - half * .45, a, b, .45, 'edge')
+                box(c - half * .45, c + half * .45, a, b, .9, 'steel')
+                box(c + half * .45, c + half, a, b, .45, 'edge')
+                if t < .7 and w > 1.2: box(c - .25, c + .25, a, b, 1.0, 'dark')
+        c = p.get('curve', 0) * .7
+        half = w + p.get('widen', 0) * .7
+        for i, f in enumerate((.82, .55, .28)):
+            box(c - half * f, c + half * f, end + i, end + i + 1, .6, 'edge')
+    elif shape == 'katar':
+        box(-3, -2.2, -3, 4, .9, 'dark'); box(2.2, 3, -3, 4, .9, 'dark')
+        box(-2.2, 2.2, -.6, .6, 1.2, 'leather'); box(-3, 3, 3.2, 4.4, 1.1, 'brass')
+        for i, h in enumerate((2.2, 1.7, 1.2, .7, .3)):
+            box(-h, h, 4.4 + i * 1.3, 4.4 + (i + 1) * 1.3, .7, 'edge')
+    elif shape == 'spear':
+        shaft(top - 7)
+        box(-1, 1, top - 8, top - 6.5, 1.9, 'dark')
+        for i, h in enumerate((1.2, 1.9, 1.6, 1.2, .8, .4)):
+            box(-h, h, top - 6.5 + i, top - 5.5 + i, .7, 'edge')
+    elif shape == 'glaive':
+        shaft(top - 12)
+        box(-1.2, 1.2, top - 13, top - 11.5, 2, 'brass')
+        for i, (a, b) in enumerate(((-.8, 2.0), (-.9, 2.6), (-1, 3.0), (-.8, 3.1), (-.4, 3.0), (.2, 2.7), (.9, 2.3))):
+            y = top - 11.5 + i * 1.65
+            box(a, b - 1, y, y + 1.65, .9, 'steel'); box(b - 1, b, y, y + 1.65, .45, 'edge')
+    elif shape == 'staff':
+        box(-.8, .8, -low, top, 1.6, 'wood')
+        box(-1, 1, -low, -low + 2.5, 2, 'dark'); box(-1, 1, top - 2.5, top, 2, 'dark')
+        box(-1, 1, -2.5, 2.5, 2, 'leather'); box(-1, 1, 7, 11, 2, 'leather')
+    elif shape == 'shovel':
+        shaft(top - 7)
+        box(-2.5, 2.5, -low - 1, -low + .4, 1.2, 'wood')
+        box(-1, 1, top - 8, top - 6, 1.8, 'dark')
+        box(-3, 3, top - 6, top - 1.5, .7, 'steel'); box(-2.2, 2.2, top - 1.5, top, .6, 'edge')
+    elif shape == 'pick':
+        shaft(top - 1)
+        box(-1.3, 1.3, top - 3, top, 2.2, 'dark')
+        for s in (-1, 1):
+            for i in range(4):
+                a, b = s * (1.3 + i * 1.6), s * (1.3 + (i + 1) * 1.6)
+                drop = i * i * .28
+                th = 1.6 - i * .35
+                box(min(a, b), max(a, b), top - 1.5 - drop - th / 2, top - 1.5 - drop + th / 2, max(.5, th - .2), 'steel')
+    elif shape == 'axe':
+        tipped = p.get('tip')
+        eye = top - (7 if tipped else 2) - head * .3
+        shaft(eye + head * .5)
+        box(-1.1, 1.1, eye - 1.6, eye + 1.6, 2, 'dark')
+        def bit(s):
+            steps = 4
+            reach = head * .85
+            for i in range(steps):
+                a, b = s * (1.1 + reach * i / steps), s * (1.1 + reach * (i + 1) / steps)
+                f = (i + 1) / steps
+                up = head * (.18 + .32 * f); down = head * (.18 + (.62 if not p.get('round') else .42) * f)
+                if p.get('round'): up = head * (.3 + .45 * math.sin(f * 2.2)); down = up
+                if i == steps - 1: up *= .85; down *= .85
+                box(min(a, b), max(a, b), eye - down, eye + up, .9 - .12 * i, 'edge' if i == steps - 1 else 'steel')
+        bit(1)
+        if p.get('double'): bit(-1)
+        elif p.get('hammer'):
+            box(-3.2, -1.1, eye - 1, eye + 1, 1.8, 'steel'); box(-4, -3.2, eye - 1.4, eye + 1.4, 2.4, 'dark')
+        elif p.get('spike'):
+            for i in range(3):
+                h = 1.1 - i * .35
+                box(-1.1 - (i + 1) * 1.4, -1.1 - i * 1.4, eye - h, eye + h, max(.5, h), 'steel')
+        if tipped:
+            box(-.9, .9, eye + head * .5, eye + head * .5 + 1.4, 1.8, 'dark')
+            point(eye + head * .5 + 1.4, top, 1.1)
+    elif shape == 'hammer':
+        tipped = p.get('tip')
+        y = top - (6 if tipped else 0) - head * .45
+        shaft(y)
+        wooden = p.get('wood')
+        h = head * .42
+        front = 'wood' if wooden else 'steel'
+        if p.get('beak'):
+            box(-1.2, 1.2, y - 1.6, y + 1.6, 2.4, 'dark')
+            box(1.2, 3.4, y - 1.3, y + 1.3, 2.2, 'steel'); box(3.4, 4.4, y - 1.8, y + 1.8, 3, 'edge')
+            for i in range(4):
+                th = 1.8 - i * .4
+                box(-1.2 - (i + 1) * 1.3, -1.2 - i * 1.3, y - th / 2 - i * .25, y + th / 2 - i * .25, max(.5, th - .3), 'steel')
+        else:
+            z = head * .75
+            box(-head * .8, head * .8, y - h, y + h, z, front)
+            for s in (-1, 1):
+                a, b = s * head * .8, s * (head * .8 + 1.1)
+                box(min(a, b), max(a, b), y - h - .35, y + h + .35, z + .7, 'dark')
+        if tipped:
+            box(-.9, .9, y + 1.6, y + 2.8, 1.8, 'dark'); point(y + 2.8, top, 1.1)
+    elif shape == 'mace':
+        r = head * .55
+        y = top - r - 1.5
+        shaft(y - r)
+        box(-r * .7, r * .7, y - r, y + r, r * 1.4, 'dark')
+        if p.get('spikes'):
+            box(-r - 2, r + 2, y - .45, y + .45, .9, 'edge'); box(-.45, .45, y - .45, y + .45, (r + 2) * 2, 'edge')
+            box(-r - 1.6, r + 1.6, y - .4, y + .4, .8, 'edge', 45); box(-r - 1.6, r + 1.6, y - .4, y + .4, .8, 'edge', -45)
+        else:
+            for a, b in ((-r - 1.2, -r * .7), (r * .7, r + 1.2)):
+                box(a, b, y - r * .75, y + r * .75, .9, 'steel')
+            box(-.45, .45, y - r * .75, y + r * .75, (r + 1.2) * 2, 'steel')
+        point(y + r, top, .8)
+    elif shape == 'club':
+        base = -low
+        box(-.7, .7, base, 3, 1.4, 'wood'); box(-.9, .9, -2.5, 2.5, 1.8, 'leather')
+        end = top - (5 if p.get('tip') else 0)
+        for i in range(4):
+            half = .8 + (head * .42 - .8) * (i + 1) / 4
+            a, b = 3 + (end - 3) * i / 4, 3 + (end - 3) * (i + 1) / 4
+            box(-half, half, a, b, half * 2, 'wood')
+        h = head * .42
+        box(-h - .25, h + .25, end - 3.5, end - 2, h * 2 + .5, 'dark')
+        if p.get('spikes'):
+            for y in (end - 6.5, end - 1):
+                box(-h - 1.3, h + 1.3, y - .4, y + .4, .8, 'edge'); box(-.4, .4, y - .4, y + .4, (h + 1.3) * 2, 'edge')
+        if p.get('tip'): point(end, top, 1.1)
+    return out
+
+def element(b):
+    x0, y0, z0, x1, y1, z1, mat, rot = b
+    lo = [round(8 + v / UNIT, 3) for v in (x0, y0, z0)]
+    hi = [round(8 + v / UNIT, 3) for v in (x1, y1, z1)]
+    dx, dy, dz = [min(16, max(1, round((hi[i] - lo[i]) * UNIT, 2))) for i in range(3)]
+    size = {'north': (dx, dy), 'south': (dx, dy), 'east': (dz, dy), 'west': (dz, dy), 'up': (dx, dz), 'down': (dx, dz)}
+    e = {"from": lo, "to": hi, "faces": {f: {"uv": [0, 0, s[0], s[1]], "texture": "#" + mat} for f, s in size.items()}}
+    if rot:
+        e["rotation"] = {"origin": [8, round((lo[1] + hi[1]) / 2, 3), 8], "axis": "y" if False else "z", "angle": rot}
+    assert all(-16 <= v <= 32 for v in lo + hi), b
+    return e
+
+# how large the weapon is drawn in first person, by overall length
+def first_scale(wid):
+    total = sum(SIZES[wid])
+    return round(min(.62, max(.40, 13.0 / total)), 3)
+
+def model(wid, shape, p, mats):
+    s3 = UNIT
+    s1 = round(UNIT * first_scale(wid), 3)
+    turn = 20 if shape in ('axe', 'pick', 'shovel') else 50   # show the flat of the head
+    def d(rot, tr, s): return {"rotation": rot, "translation": tr, "scale": [s] * 3}
+    base = {"textures": dict({m: f"chivalry:item/m_{m}" for m in mats}, particle="chivalry:item/m_steel"),
+            "elements": [element(b) for b in boxes(wid, shape, p)],
+            "display": {"thirdperson_righthand": d([0, 70, 0], [0, -1.5, .5], s3),
+                        "thirdperson_lefthand": d([0, -70, 0], [0, -1.5, .5], s3),
+                        "firstperson_righthand": d([0, turn, 0], [0, 0, 0], s1),
+                        "firstperson_lefthand": d([0, -turn, 0], [0, 0, 0], s1),
+                        "ground": d([0, 0, 90], [0, 2, 0], .7)}}
+    icon = {"loader": "forge:item-layers", "textures": {"layer0": f"chivalry:item/{wid}"}}
+    return {"loader": "forge:separate-perspective", "gui_light": "front",
+            "textures": {"particle": "chivalry:item/m_steel"},
+            "base": base, "perspectives": {"gui": icon, "fixed": icon}}
 
 A = 'src/main/resources/assets/chivalry'
 for d in ('textures/item', 'models/item'): os.makedirs(f'{A}/{d}', exist_ok=True)
-models = {'n': (0.85, 0.68), 'b': (1.25, 0.85), 'p': (1.7, 0.95)}
-for size, (a, b) in models.items():
-    json.dump(display(a, b), open(f'{A}/models/item/base_{size}.json', 'w'), indent=1)
+mats = materials()
+for old in ('n', 'b', 'p'):
+    if os.path.exists(f'{A}/models/item/base_{old}.json'): os.remove(f'{A}/models/item/base_{old}.json')
 rows = []
 for wid, en, ru, kind, hands, size, reach, speed, dmg, stab, over, shape, p in W:
     texture(shape, p).save(f'{A}/textures/item/{wid}.png')
-    json.dump({"parent": f"chivalry:item/base_{size}", "textures": {"layer0": f"chivalry:item/{wid}"}},
-              open(f'{A}/models/item/{wid}.json', 'w'))
+    json.dump(model(wid, shape, p, mats), open(f'{A}/models/item/{wid}.json', 'w'))
     r_, aps, dm, ws, wt, wo, targets, pierce, knock, traits = STATS[wid]
     tr = ''.join(f', Trait.{t}' for t in traits)
     rows.append(f'        add("{wid}", DamageType.{kind}, {"true" if hands == 2 else "false"}, {r_}D, {aps}F, {dm}F, {ws}F, {wt}F, {wo}F,\n                {stab}F, {over}F, {targets}, {pierce}F, {knock}F{tr});')

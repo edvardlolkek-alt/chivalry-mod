@@ -2,6 +2,7 @@ package com.example.chivalry.client.anim;
 
 import com.example.chivalry.client.input.CombatInputHandler;
 import com.example.chivalry.combat.CombatState;
+import com.example.chivalry.combat.WeaponProfile;
 import com.example.chivalry.weapon.Weapons;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.Minecraft;
@@ -18,9 +19,11 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 /** Draws the sword arm from the current pose instead of the vanilla hand. */
 public final class FirstPersonAnimator {
-    private static final float SHOULDER_X = 0.75F;
-    private static final float SHOULDER_Y = -1.15F;
-    private static final float SHOULDER_Z = -0.05F;
+    private static final float SHOULDER_X = 0.90F;
+    private static final float SHOULDER_Y = -1.20F;
+    private static final float SHOULDER_Z = -0.25F;
+    /** One weapon pixel as drawn in first person, in blocks. */
+    private static final float FP_PIXEL = 0.45F / 16.0F;
 
     private final CombatInputHandler input;
     private float sprint;
@@ -41,7 +44,8 @@ public final class FirstPersonAnimator {
         if (!input.isCombatMode() && !actor.isActive()) {
             return;
         }
-        actor.setStance(Stances.of(Weapons.profile(event.getItemStack().getItem())));
+        WeaponProfile weapon = Weapons.profile(event.getItemStack().getItem());
+        actor.setStance(Stances.of(weapon));
         event.setCanceled(true);
         float[] pose = actor.pose(event.getPartialTicks());
         boolean idle = actor.getState() == CombatState.IDLE;
@@ -54,7 +58,16 @@ public final class FirstPersonAnimator {
         float z = pose[AnimationLibrary.FP_Z];
 
         if (!player.isInvisible()) {
-            drawArm(minecraft, player, event, matrix, x, y - 0.12F, z + 0.08F);
+            drawArm(minecraft, player, event, matrix, x, y - 0.12F, z + 0.08F, true);
+            if (weapon.twoHanded) {
+                // The second hand follows the weapon's shaft.
+                Vector3f grip = new Vector3f(0, Stances.offHand(actor.getStance()) * FP_PIXEL, 0);
+                grip.transform(Vector3f.XP.rotationDegrees(pose[AnimationLibrary.FP_PITCH] - 18.0F * sprint));
+                grip.transform(Vector3f.ZP.rotationDegrees(pose[AnimationLibrary.FP_ROLL] + 22.0F * sprint));
+                grip.transform(Vector3f.YP.rotationDegrees(pose[AnimationLibrary.FP_YAW]));
+                drawArm(minecraft, player, event, matrix,
+                        x + grip.x() - 0.04F, y + grip.y() - 0.1F, z + grip.z() + 0.06F, false);
+            }
         }
 
         matrix.pushPose();
@@ -70,8 +83,8 @@ public final class FirstPersonAnimator {
 
     /** Stretches the arm from a fixed shoulder to the grip, so hand and sword stay together. */
     private void drawArm(Minecraft minecraft, ClientPlayerEntity player, RenderHandEvent event,
-                         MatrixStack matrix, float x, float y, float z) {
-        float dx = x - SHOULDER_X;
+                         MatrixStack matrix, float x, float y, float z, boolean right) {
+        float dx = x - (right ? SHOULDER_X : -SHOULDER_X);
         float dy = y - SHOULDER_Y;
         float dz = z - SHOULDER_Z;
         float length = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -86,10 +99,16 @@ public final class FirstPersonAnimator {
             float angle = (float) Math.toDegrees(Math.acos(dy));
             matrix.mulPose(new Quaternion(new Vector3f(dz / axisLength, 0, -dx / axisLength), angle, true));
         }
+        // Slimmer than the vanilla arm, so it does not hide the weapon.
+        matrix.scale(0.6F, 1.0F, 0.6F);
         // Move the hand end of the arm model to the origin.
-        matrix.translate(6.0F / 16.0F, -12.0F / 16.0F, 0.0F);
+        matrix.translate((right ? 6.0F : -6.0F) / 16.0F, -12.0F / 16.0F, 0.0F);
         PlayerRenderer renderer = (PlayerRenderer) (Object) minecraft.getEntityRenderDispatcher().getRenderer(player);
-        renderer.renderRightHand(matrix, event.getBuffers(), event.getLight(), player);
+        if (right) {
+            renderer.renderRightHand(matrix, event.getBuffers(), event.getLight(), player);
+        } else {
+            renderer.renderLeftHand(matrix, event.getBuffers(), event.getLight(), player);
+        }
         matrix.popPose();
     }
 
