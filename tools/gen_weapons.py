@@ -224,8 +224,7 @@ for wid, en, ru, kind, hands, size, reach, speed, dmg, stab, over, shape, p in W
               open(f'{A}/models/item/{wid}.json', 'w'))
     r_, aps, dm, ws, wt, wo, targets, pierce, knock, traits = STATS[wid]
     tr = ''.join(f', Trait.{t}' for t in traits)
-    rows.append(f'        add("{wid}", DamageType.{kind}, {"true" if hands == 2 else "false"}, {r_}D, {aps}F, {dm}F, {ws}F, {wt}F, {wo}F,
-                {stab}F, {over}F, {targets}, {pierce}F, {knock}F{tr});')
+    rows.append(f'        add("{wid}", DamageType.{kind}, {"true" if hands == 2 else "false"}, {r_}D, {aps}F, {dm}F, {ws}F, {wt}F, {wo}F,\n                {stab}F, {over}F, {targets}, {pierce}F, {knock}F{tr});')
 for lang, col, extra in (('en_us', 1, ['Chivalry weapons', 'Cutting: passes through enemies', 'Chopping: cleaves crowds, bonus against armour', 'Blunt: stops on hit, next attack comes sooner', 'Two-handed', 'One-handed']),
                          ('ru_ru', 2, ['Оружие Chivalry', 'Рубящее: проходит сквозь врагов', 'Топорное: прорубает толпу, сильнее по броне', 'Дробящее: застревает в цели, следующий удар быстрее', 'Двуручное', 'Одноручное'])):
     path = f'{A}/lang/{lang}.json'

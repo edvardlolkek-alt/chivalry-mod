@@ -80,5 +80,20 @@
   "chivalry.type.chop": "Chopping: cleaves crowds, bonus against armour",
   "chivalry.type.blunt": "Blunt: stops on hit, next attack comes sooner",
   "chivalry.hands.two": "Two-handed",
-  "chivalry.hands.one": "One-handed"
+  "chivalry.hands.one": "One-handed",
+  "chivalry.reach": "Reach: %s",
+  "chivalry.damage": "Damage: %s",
+  "chivalry.trait.stab_only": "Stab only",
+  "chivalry.trait.pierce_on_stab": "Pierces armour on stab only",
+  "chivalry.trait.backstab": "Double damage from behind",
+  "chivalry.trait.through_block": "Hits through blocks",
+  "chivalry.trait.mounted": "+4 damage mounted",
+  "chivalry.trait.slow_holder": "Slows the holder",
+  "chivalry.trait.stun": "Slows the target",
+  "chivalry.trait.crush_block": "Crushes blocks",
+  "chivalry.trait.breaks_blocks": "Breaks wood and stone",
+  "chivalry.trait.digs": "Digs soil",
+  "chivalry.trait.mines": "Mines ore",
+  "chivalry.pierce": "Ignores %s%% armour",
+  "chivalry.knockback": "Knocks back"
 }

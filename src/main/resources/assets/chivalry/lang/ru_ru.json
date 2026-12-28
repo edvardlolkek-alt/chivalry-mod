@@ -80,5 +80,20 @@
   "chivalry.type.chop": "Топорное: прорубает толпу, сильнее по броне",
   "chivalry.type.blunt": "Дробящее: застревает в цели, следующий удар быстрее",
   "chivalry.hands.two": "Двуручное",
-  "chivalry.hands.one": "Одноручное"
+  "chivalry.hands.one": "Одноручное",
+  "chivalry.reach": "Дальность: %s",
+  "chivalry.damage": "Урон: %s",
+  "chivalry.trait.stab_only": "Только колющий удар",
+  "chivalry.trait.pierce_on_stab": "Пробитие брони только уколом",
+  "chivalry.trait.backstab": "Двойной урон в спину",
+  "chivalry.trait.through_block": "Бьёт сквозь блок",
+  "chivalry.trait.mounted": "+4 урона верхом",
+  "chivalry.trait.slow_holder": "Замедляет в руке",
+  "chivalry.trait.stun": "Замедляет цель",
+  "chivalry.trait.crush_block": "Сильно выбивает блок",
+  "chivalry.trait.breaks_blocks": "Ломает дерево и камень",
+  "chivalry.trait.digs": "Копает землю",
+  "chivalry.trait.mines": "Добывает руду",
+  "chivalry.pierce": "Пробивает %s%% брони",
+  "chivalry.knockback": "Отбрасывает"
 }
