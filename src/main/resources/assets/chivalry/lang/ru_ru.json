@@ -21,5 +21,21 @@
   "chivalry.defense.block": "Блок",
   "chivalry.defense.guard_break": "Защита пробита!",
   "chivalry.defense.counter": "Контрудар!",
-  "chivalry.riposte_ready": "RIPOSTE: бей!"
+  "chivalry.riposte_ready": "RIPOSTE: бей!",
+  "key.chivalry.help": "Подсказки боя",
+  "chivalry.threat": "ВРАГ: %s",
+  "chivalry.stamina": "Выносливость %s%%",
+  "chivalry.help.attack": "ЛКМ: удар туда, куда вела мышь",
+  "chivalry.help.wheel": "Колесо вверх: укол, вниз: сверху",
+  "chivalry.help.block": "ПКМ держать: блок; нажать вовремя: парирование",
+  "chivalry.help.feint": "ПКМ в замахе: обман (отмена удара)",
+  "chivalry.help.morph": "Другое направление + ЛКМ в замахе: смена удара",
+  "chivalry.help.combo": "ЛКМ во время удара: серия",
+  "chivalry.help.mode": "R: выйти из боя",
+  "chivalry.help.show": "%s: подсказки",
+  "chivalry.help.hide": "%s: скрыть подсказки",
+  "chivalry.attacker.parry": "Ваш удар парирован",
+  "chivalry.attacker.block": "Ваш удар заблокирован",
+  "chivalry.attacker.guard_break": "Вы пробили защиту!",
+  "chivalry.attacker.counter": "Вас контратаковали"
 }

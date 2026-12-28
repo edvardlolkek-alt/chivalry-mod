@@ -21,5 +21,21 @@
   "chivalry.defense.block": "Block",
   "chivalry.defense.guard_break": "Guard broken!",
   "chivalry.defense.counter": "Counter!",
-  "chivalry.riposte_ready": "RIPOSTE: strike!"
+  "chivalry.riposte_ready": "RIPOSTE: strike!",
+  "key.chivalry.help": "Combat help",
+  "chivalry.threat": "ENEMY: %s",
+  "chivalry.stamina": "Stamina %s%%",
+  "chivalry.help.attack": "LMB: strike where the mouse moved",
+  "chivalry.help.wheel": "Wheel up: stab, down: overhead",
+  "chivalry.help.block": "Hold RMB: block; press in time: parry",
+  "chivalry.help.feint": "RMB during windup: feint",
+  "chivalry.help.morph": "Other direction + LMB in windup: morph",
+  "chivalry.help.combo": "LMB during the strike: combo",
+  "chivalry.help.mode": "R: leave combat",
+  "chivalry.help.show": "%s: help",
+  "chivalry.help.hide": "%s: hide help",
+  "chivalry.attacker.parry": "Your attack was parried",
+  "chivalry.attacker.block": "Your attack was blocked",
+  "chivalry.attacker.guard_break": "You broke their guard!",
+  "chivalry.attacker.counter": "You were countered"
 }

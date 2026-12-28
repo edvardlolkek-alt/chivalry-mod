@@ -8,6 +8,8 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.DoubleValue THRESHOLD;
     public static final ForgeConfigSpec.DoubleValue DOMINANCE;
     public static final ForgeConfigSpec.IntValue WINDOW_MS;
+    public static final ForgeConfigSpec.DoubleValue VERTICAL_BIAS;
+    public static final ForgeConfigSpec.BooleanValue WHEEL_ATTACKS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -20,6 +22,10 @@ public final class ClientConfig {
                 .defineInRange("dominance", 1.3D, 1.0D, 3.0D);
         WINDOW_MS = builder.comment("Time window of counted movement, milliseconds")
                 .defineInRange("windowMs", 100, 30, 400);
+        VERTICAL_BIAS = builder.comment("Higher = overhead and stab are easier to select")
+                .defineInRange("verticalBias", 1.8D, 1.0D, 4.0D);
+        WHEEL_ATTACKS = builder.comment("Mouse wheel up stabs, wheel down strikes overhead (sword in combat mode)")
+                .define("wheelAttacks", true);
         builder.pop();
         SPEC = builder.build();
     }

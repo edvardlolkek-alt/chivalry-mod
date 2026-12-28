@@ -160,6 +160,10 @@ public final class ServerCombat {
             CombatMachine.Defense defense =
                     defender.machine.defend(direction, facing(defender.player, player));
             announce(defender.player, defense);
+            if (defense != CombatMachine.Defense.HIT) {
+                player.displayClientMessage(new TranslationTextComponent(
+                        "chivalry.attacker." + defense.name().toLowerCase(java.util.Locale.ROOT)), true);
+            }
             sync(defender);
             if (defense == CombatMachine.Defense.PARRY || defense == CombatMachine.Defense.COUNTER) {
                 attacker.machine.parried();

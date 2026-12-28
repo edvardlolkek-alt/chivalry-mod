@@ -29,6 +29,11 @@ public final class CombatInputHandler {
     private boolean hasLast;
     private boolean combatMode;
     private boolean blockHeld;
+    private boolean helpShown = true;
+
+    public boolean isHelpShown() {
+        return helpShown;
+    }
 
     public boolean isCombatMode() {
         return combatMode;
@@ -62,6 +67,9 @@ public final class CombatInputHandler {
             blockHeld = false;
             send(ActionMessage.Type.BLOCK_RELEASE);
         }
+        while (KeyBindings.HELP.consumeClick()) {
+            helpShown = !helpShown;
+        }
         while (KeyBindings.COMBAT_MODE.consumeClick()) {
             combatMode = !combatMode;
             hasLast = false;
@@ -87,6 +95,20 @@ public final class CombatInputHandler {
             blockHeld = true;
             send(ActionMessage.Type.BLOCK_PRESS);
         }
+    }
+
+    /** Wheel up: stab. Wheel down: overhead. The hotbar does not scroll meanwhile. */
+    @SubscribeEvent
+    public void onScroll(InputEvent.MouseScrollEvent event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!combatMode || !ClientConfig.WHEEL_ATTACKS.get() || minecraft.player == null
+                || event.getScrollDelta() == 0
+                || !(minecraft.player.getMainHandItem().getItem() instanceof SwordItem)) {
+            return;
+        }
+        event.setCanceled(true);
+        detector.force(event.getScrollDelta() > 0 ? AttackDirection.STAB : AttackDirection.OVERHEAD);
+        send(ActionMessage.Type.ATTACK);
     }
 
     private void send(ActionMessage.Type type) {
@@ -125,7 +147,8 @@ public final class CombatInputHandler {
         } else {
             double sensitivity = ClientConfig.SENSITIVITY.get();
             detector.update(Util.getMillis(), moveX * sensitivity, moveY * sensitivity,
-                    ClientConfig.WINDOW_MS.get(), ClientConfig.THRESHOLD.get(), ClientConfig.DOMINANCE.get());
+                    ClientConfig.WINDOW_MS.get(), ClientConfig.THRESHOLD.get(), ClientConfig.DOMINANCE.get(),
+                    ClientConfig.VERTICAL_BIAS.get());
         }
     }
 }

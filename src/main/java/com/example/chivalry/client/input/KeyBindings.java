@@ -9,6 +9,8 @@ public final class KeyBindings {
 
     public static final KeyBinding COMBAT_MODE =
             new KeyBinding("key.chivalry.combat_mode", GLFW.GLFW_KEY_R, CATEGORY);
+    public static final KeyBinding HELP =
+            new KeyBinding("key.chivalry.help", GLFW.GLFW_KEY_H, CATEGORY);
     public static final KeyBinding OVERHEAD = unbound("key.chivalry.overhead");
     public static final KeyBinding SLASH_LEFT = unbound("key.chivalry.slash_left");
     public static final KeyBinding SLASH_RIGHT = unbound("key.chivalry.slash_right");
@@ -23,6 +25,7 @@ public final class KeyBindings {
 
     public static void register() {
         ClientRegistry.registerKeyBinding(COMBAT_MODE);
+        ClientRegistry.registerKeyBinding(HELP);
         ClientRegistry.registerKeyBinding(OVERHEAD);
         ClientRegistry.registerKeyBinding(SLASH_LEFT);
         ClientRegistry.registerKeyBinding(SLASH_RIGHT);

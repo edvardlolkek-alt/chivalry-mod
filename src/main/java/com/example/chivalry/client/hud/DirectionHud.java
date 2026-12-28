@@ -1,20 +1,30 @@
 package com.example.chivalry.client.hud;
 
+import com.example.chivalry.client.anim.Animations;
 import com.example.chivalry.client.combat.ClientCombatState;
 import com.example.chivalry.client.input.CombatInputHandler;
+import com.example.chivalry.client.input.KeyBindings;
 import com.example.chivalry.combat.AttackDirection;
 import com.example.chivalry.combat.CombatState;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.AbstractGui;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 public final class DirectionHud {
-    private static final int ACTIVE = 0xFFFFD040;
-    private static final int IDLE = 0x80FFFFFF;
-    private static final int RADIUS = 16;
+    private static final int GOLD = 0xFFFFD040;
+    private static final int DIM = 0x60FFFFFF;
+    private static final int RED = 0xFFFF5040;
+    private static final int BLUE = 0xFF60B0FF;
+    private static final int GREEN = 0xFF60D060;
+    private static final int GREY = 0xFFB0B0B0;
+    private static final int WHITE = 0xFFFFFFFF;
+    private static final int PANEL = 0x90000000;
+    private static final int RADIUS = 22;
+    private static final String[] HELP = {"attack", "wheel", "block", "feint", "morph", "combo", "mode"};
 
     private final CombatInputHandler input;
 
@@ -25,48 +35,123 @@ public final class DirectionHud {
     @SubscribeEvent
     public void onOverlay(RenderGameOverlayEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (event.getType() != RenderGameOverlayEvent.ElementType.ALL
+        if (event.getType() != RenderGameOverlayEvent.ElementType.ALL || minecraft.player == null
                 || !input.isCombatMode() || minecraft.options.hideGui) {
             return;
         }
         MatrixStack matrix = event.getMatrixStack();
-        int x = minecraft.getWindow().getGuiScaledWidth() / 2;
-        int y = minecraft.getWindow().getGuiScaledHeight() / 2;
+        int width = minecraft.getWindow().getGuiScaledWidth();
+        int height = minecraft.getWindow().getGuiScaledHeight();
+        int x = width / 2;
+        int y = height / 2;
+
         CombatState state = ClientCombatState.getState();
         boolean attacking = state == CombatState.WINDUP || state == CombatState.RELEASE
                 || state == CombatState.RECOVERY;
         AttackDirection direction = attacking ? ClientCombatState.getDirection() : input.getDirection();
+        int colour = colourOf(state);
 
-        draw(minecraft, matrix, "^", x, y - RADIUS, direction == AttackDirection.OVERHEAD);
-        draw(minecraft, matrix, "v", x, y + RADIUS, direction == AttackDirection.STAB);
-        draw(minecraft, matrix, "<", x - RADIUS, y, direction == AttackDirection.SLASH_LEFT);
-        draw(minecraft, matrix, ">", x + RADIUS, y, direction == AttackDirection.SLASH_RIGHT);
+        arrow(matrix, x, y - RADIUS, 0, -1, direction == AttackDirection.OVERHEAD ? colour : DIM);
+        arrow(matrix, x, y + RADIUS, 0, 1, direction == AttackDirection.STAB ? colour : DIM);
+        arrow(matrix, x - RADIUS, y, -1, 0, direction == AttackDirection.SLASH_LEFT ? colour : DIM);
+        arrow(matrix, x + RADIUS, y, 1, 0, direction == AttackDirection.SLASH_RIGHT ? colour : DIM);
 
-        String name = I18n.get(direction.translationKey());
-        minecraft.font.drawShadow(matrix, name, x - minecraft.font.width(name) / 2.0F, y + RADIUS + 10, ACTIVE);
-
-        int top = y + RADIUS + 22;
+        int top = y + RADIUS + 10;
+        label(minecraft, matrix, I18n.get(direction.translationKey()), x, top, colour);
         if (state != CombatState.IDLE) {
-            bar(matrix, x, top, 30, ClientCombatState.getProgress(), ACTIVE);
-            String label = I18n.get(state.translationKey());
-            minecraft.font.drawShadow(matrix, label, x - minecraft.font.width(label) / 2.0F, top + 6, 0xFFFFFFFF);
+            bar(matrix, x, top + 12, 34, ClientCombatState.getProgress(), colour);
+            label(minecraft, matrix, I18n.get(state.translationKey()), x, top + 18, colour);
         } else if (ClientCombatState.hasRiposte()) {
-            String label = I18n.get("chivalry.riposte_ready");
-            minecraft.font.drawShadow(matrix, label, x - minecraft.font.width(label) / 2.0F, top, 0xFFFF6040);
+            label(minecraft, matrix, I18n.get("chivalry.riposte_ready"), x, top + 12, RED);
         }
 
-        float stamina = ClientCombatState.getStaminaRatio();
-        bar(matrix, x, minecraft.getWindow().getGuiScaledHeight() - 58, 60, stamina,
-                stamina < 0.25F ? 0xFFE04030 : 0xFF60D060);
+        drawThreat(minecraft, matrix, x, y - RADIUS - 24);
+        drawStamina(minecraft, matrix, x, height - 60);
+        drawHelp(minecraft, matrix);
+    }
+
+    private static int colourOf(CombatState state) {
+        switch (state) {
+            case RELEASE:
+                return RED;
+            case BLOCK:
+                return BLUE;
+            case RECOVERY:
+            case STAGGER:
+                return GREY;
+            default:
+                return GOLD;
+        }
+    }
+
+    /** Warns about the closest player who is swinging at you. */
+    private void drawThreat(Minecraft minecraft, MatrixStack matrix, int x, int y) {
+        PlayerEntity closest = null;
+        double best = 36;
+        for (PlayerEntity other : minecraft.level.players()) {
+            double distance = other.distanceToSqr(minecraft.player);
+            if (other == minecraft.player || distance > best) {
+                continue;
+            }
+            CombatState state = Animations.get(other.getId()).getState();
+            if (state == CombatState.WINDUP || state == CombatState.RELEASE) {
+                closest = other;
+                best = distance;
+            }
+        }
+        if (closest != null) {
+            AttackDirection incoming = Animations.get(closest.getId()).getDirection();
+            label(minecraft, matrix, I18n.get("chivalry.threat", I18n.get(incoming.translationKey())), x, y, RED);
+        }
+    }
+
+    private void drawStamina(Minecraft minecraft, MatrixStack matrix, int x, int y) {
+        float ratio = ClientCombatState.getStaminaRatio();
+        int colour = ratio < 0.25F ? RED : GREEN;
+        AbstractGui.fill(matrix, x - 92, y - 2, x + 92, y + 6, PANEL);
+        AbstractGui.fill(matrix, x - 90, y, x - 90 + Math.round(180 * ratio), y + 4, colour);
+        label(minecraft, matrix, I18n.get("chivalry.stamina", Math.round(ratio * 100)), x, y - 12, colour);
+    }
+
+    private void drawHelp(Minecraft minecraft, MatrixStack matrix) {
+        String key = KeyBindings.HELP.getTranslatedKeyMessage().getString();
+        if (!input.isHelpShown()) {
+            minecraft.font.drawShadow(matrix, I18n.get("chivalry.help.show", key), 6, 6, GREY);
+            return;
+        }
+        int width = 0;
+        for (String line : HELP) {
+            width = Math.max(width, minecraft.font.width(I18n.get("chivalry.help." + line)));
+        }
+        String hide = I18n.get("chivalry.help.hide", key);
+        width = Math.max(width, minecraft.font.width(hide));
+        AbstractGui.fill(matrix, 4, 4, 12 + width, 12 + (HELP.length + 1) * 11, PANEL);
+        int y = 8;
+        for (String line : HELP) {
+            minecraft.font.drawShadow(matrix, I18n.get("chivalry.help." + line), 8, y, WHITE);
+            y += 11;
+        }
+        minecraft.font.drawShadow(matrix, hide, 8, y, GREY);
+    }
+
+    private void label(Minecraft minecraft, MatrixStack matrix, String text, int x, int y, int colour) {
+        minecraft.font.drawShadow(matrix, text, x - minecraft.font.width(text) / 2.0F, y, colour);
+    }
+
+    /** A filled triangle pointing to (dx, dy). */
+    private void arrow(MatrixStack matrix, int x, int y, int dx, int dy, int colour) {
+        for (int i = 0; i < 6; i++) {
+            int along = 3 - i;
+            if (dx == 0) {
+                AbstractGui.fill(matrix, x - i, y + dy * along, x + i + 1, y + dy * along + 1, colour);
+            } else {
+                AbstractGui.fill(matrix, x + dx * along, y - i, x + dx * along + 1, y + i + 1, colour);
+            }
+        }
     }
 
     private void bar(MatrixStack matrix, int centre, int top, int half, float ratio, int colour) {
-        AbstractGui.fill(matrix, centre - half, top, centre + half, top + 3, 0x80000000);
+        AbstractGui.fill(matrix, centre - half, top, centre + half, top + 3, PANEL);
         AbstractGui.fill(matrix, centre - half, top, centre - half + Math.round(2 * half * ratio), top + 3, colour);
-    }
-
-    private void draw(Minecraft minecraft, MatrixStack matrix, String symbol, int x, int y, boolean active) {
-        minecraft.font.drawShadow(matrix, symbol, x - minecraft.font.width(symbol) / 2.0F, y - 4,
-                active ? ACTIVE : IDLE);
     }
 }

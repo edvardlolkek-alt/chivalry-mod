@@ -23,9 +23,10 @@ public final class DirectionDetector {
      * @param windowMs  how far back movement is counted
      * @param threshold minimum movement inside the window
      * @param dominance how many times one axis must exceed the other
+     * @param verticalBias weight of vertical movement; hands move sideways more easily than up and down
      */
     public AttackDirection update(long time, double moveX, double moveY,
-                                  long windowMs, double threshold, double dominance) {
+                                  long windowMs, double threshold, double dominance, double verticalBias) {
         times[next] = time;
         dx[next] = moveX;
         dy[next] = moveY;
@@ -44,7 +45,7 @@ public final class DirectionDetector {
         }
 
         double absX = Math.abs(sumX);
-        double absY = Math.abs(sumY);
+        double absY = Math.abs(sumY) * verticalBias;
         if (Math.max(absX, absY) >= threshold) {
             if (absX >= absY * dominance) {
                 direction = sumX < 0 ? AttackDirection.SLASH_LEFT : AttackDirection.SLASH_RIGHT;
