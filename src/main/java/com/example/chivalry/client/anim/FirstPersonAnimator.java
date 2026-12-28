@@ -58,7 +58,7 @@ public final class FirstPersonAnimator {
         float z = pose[AnimationLibrary.FP_Z];
 
         if (!player.isInvisible()) {
-            drawArm(minecraft, player, event, matrix, x, y - 0.12F, z + 0.08F, true);
+            drawArm(minecraft, player, event, matrix, x + 0.01F, y - 0.17F, z + 0.04F, true);
             if (weapon.twoHanded) {
                 // The second hand follows the weapon's shaft.
                 Vector3f grip = new Vector3f(0, Stances.offHand(actor.getStance()) * FP_PIXEL, 0);
@@ -66,7 +66,7 @@ public final class FirstPersonAnimator {
                 grip.transform(Vector3f.ZP.rotationDegrees(pose[AnimationLibrary.FP_ROLL] + 22.0F * sprint));
                 grip.transform(Vector3f.YP.rotationDegrees(pose[AnimationLibrary.FP_YAW]));
                 drawArm(minecraft, player, event, matrix,
-                        x + grip.x() - 0.04F, y + grip.y() - 0.1F, z + grip.z() + 0.06F, false);
+                        x + grip.x() - 0.05F, y + grip.y() - 0.16F, z + grip.z() + 0.02F, false);
             }
         }
 

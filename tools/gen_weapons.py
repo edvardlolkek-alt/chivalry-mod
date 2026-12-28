@@ -461,15 +461,18 @@ def first_scale(wid):
     total = sum(SIZES[wid])
     return round(min(.62, max(.40, 13.0 / total)), 3)
 
+TWO_HANDED = {row[0] for row in W if row[4] == 2}
+
 def model(wid, shape, p, mats):
     s3 = UNIT
     s1 = round(UNIT * first_scale(wid), 3)
+    side = 70 if wid in TWO_HANDED else 30   # one hand: show the flat from the front
     turn = 20 if shape in ('axe', 'pick', 'shovel') else 50   # show the flat of the head
     def d(rot, tr, s): return {"rotation": rot, "translation": tr, "scale": [s] * 3}
     base = {"textures": dict({m: f"chivalry:item/m_{m}" for m in mats}, particle="chivalry:item/m_steel"),
             "elements": [element(b) for b in boxes(wid, shape, p)],
-            "display": {"thirdperson_righthand": d([0, 70, 0], [0, -1.5, .5], s3),
-                        "thirdperson_lefthand": d([0, -70, 0], [0, -1.5, .5], s3),
+            "display": {"thirdperson_righthand": d([0, side, 0], [0, -1.5, .5], s3),
+                        "thirdperson_lefthand": d([0, -side, 0], [0, -1.5, .5], s3),
                         "firstperson_righthand": d([0, turn, 0], [0, 0, 0], s1),
                         "firstperson_lefthand": d([0, -turn, 0], [0, 0, 0], s1),
                         "ground": d([0, 0, 90], [0, 2, 0], .7)}}

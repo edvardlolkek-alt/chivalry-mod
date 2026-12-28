@@ -18,6 +18,7 @@ public final class CombatPlayerModel<T extends LivingEntity> extends PlayerModel
     /** Where the fist holds the weapon, in the arm's own pixels. */
     private static final float GRIP_X = -1.0F, GRIP_Y = 9.5F, GRIP_Z = -0.5F;
     private float wrist;
+    private float lean;
 
     public CombatPlayerModel(boolean slim) {
         super(0.0F, slim);
@@ -28,6 +29,7 @@ public final class CombatPlayerModel<T extends LivingEntity> extends PlayerModel
                           float netHeadYaw, float headPitch) {
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         wrist = 0.0F;
+        lean = 0.0F;
         // Age 0 means the game is only drawing a first person arm.
         if (ageInTicks == 0.0F) {
             return;
@@ -56,6 +58,7 @@ public final class CombatPlayerModel<T extends LivingEntity> extends PlayerModel
         rightArm.yRot = pose[AnimationLibrary.R_YAW] * RAD + twist;
         rightArm.zRot = pose[AnimationLibrary.R_ROLL] * RAD;
         wrist = weapon == null ? 0.0F : pose[AnimationLibrary.R_WRIST];
+        lean = weapon == null ? 0.0F : pose[AnimationLibrary.R_LEAN];
         // A one-handed weapon leaves the other arm free, except while blocking.
         if (weapon == null || weapon.twoHanded || actor.getState() == CombatState.BLOCK) {
             leftArm.xRot = pose[AnimationLibrary.L_PITCH] * RAD;
@@ -74,8 +77,7 @@ public final class CombatPlayerModel<T extends LivingEntity> extends PlayerModel
         }
 
         // A two-handed weapon is really held with both hands: the free arm reaches for the grip.
-        // A shouldered weapon rests in one hand until the fight starts.
-        if (weapon != null && weapon.twoHanded && (fighting || actor.getStance() != AnimationLibrary.SHOULDER)) {
+        if (weapon != null && weapon.twoHanded) {
             reachForGrip(Stances.offHand(actor.getStance()));
         }
 
@@ -124,8 +126,9 @@ public final class CombatPlayerModel<T extends LivingEntity> extends PlayerModel
     @Override
     public void translateToHand(HandSide side, MatrixStack matrix) {
         super.translateToHand(side, matrix);
-        if (side == HandSide.RIGHT && wrist != 0.0F) {
+        if (side == HandSide.RIGHT && (wrist != 0.0F || lean != 0.0F)) {
             matrix.translate(GRIP_X / 16.0F, GRIP_Y / 16.0F, GRIP_Z / 16.0F);
+            matrix.mulPose(Vector3f.ZP.rotationDegrees(-lean));
             matrix.mulPose(Vector3f.XP.rotationDegrees(wrist));
             matrix.translate(-GRIP_X / 16.0F, -GRIP_Y / 16.0F, -GRIP_Z / 16.0F);
         }
