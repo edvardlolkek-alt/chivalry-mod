@@ -5,7 +5,14 @@ import com.example.chivalry.network.ActionMessage;
 import com.example.chivalry.network.AnimationMessage;
 import com.example.chivalry.network.CombatNetwork;
 import com.example.chivalry.network.StateMessage;
+import com.example.chivalry.weapon.WeaponItem;
 import com.example.chivalry.weapon.Weapons;
+import net.minecraft.entity.ai.attributes.AttributeModifier;
+import net.minecraft.entity.ai.attributes.ModifiableAttributeInstance;
+import net.minecraft.entity.passive.horse.AbstractHorseEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.potion.EffectInstance;
+import net.minecraft.potion.Effects;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.player.ServerPlayerEntity;
@@ -41,6 +48,8 @@ public final class ServerCombat {
     private static final int MAX_ACTIONS_PER_SECOND = 20;
     /** True while this mod itself deals damage, so it is not treated as a mob hit. */
     private static boolean dealingDamage;
+    private static final UUID PIERCE_ID = UUID.fromString("6c1d3c5e-8a0f-4c1e-9d43-0b8f4b7a1a01");
+    private static final UUID WEIGHT_ID = UUID.fromString("6c1d3c5e-8a0f-4c1e-9d43-0b8f4b7a1a02");
 
     private static final class Fighter {
         private ServerPlayerEntity player;
@@ -134,7 +143,7 @@ public final class ServerCombat {
         Vector3d eye = player.getEyePosition(1.0F);
         WeaponProfile weapon = machine.getWeapon();
         double reach = weapon.reach;
-        int maxTargets = machine.getDirection() == AttackDirection.STAB ? 1 : weapon.type.maxTargets;
+        int maxTargets = machine.getDirection() == AttackDirection.STAB ? 1 : weapon.maxTargets;
         List<LivingEntity> targets = player.level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(reach + 1.5D),
                 entity -> entity != player && entity.isAlive());
@@ -168,7 +177,7 @@ public final class ServerCombat {
             }
             Fighter defender = fighter((ServerPlayerEntity) target);
             CombatMachine.Defense defense =
-                    defender.machine.defend(direction, facing(defender.player, player), weapon.type.blockDrain);
+                    defender.machine.defend(direction, facing(defender.player, player), weapon.type.blockDrain * (weapon.has(Trait.CRUSH_BLOCK) ? 1.5F : 1.0F));
             announce(defender.player, defense);
             if (defense != CombatMachine.Defense.HIT) {
                 player.displayClientMessage(new TranslationTextComponent(
@@ -179,22 +188,100 @@ public final class ServerCombat {
                 attacker.machine.parried();
                 return;
             }
-            if (defense == CombatMachine.Defense.BLOCK) {
+            if (defense == CombatMachine.Defense.BLOCK && !weapon.has(Trait.THROUGH_BLOCK)) {
                 attacker.machine.parried();
                 return;
             }
         }
-        float damage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE)
-                * weapon.damageMultiplier(direction)
-                * (1.0F + target.getArmorValue() * weapon.type.bonusPerArmorPoint);
-        dealingDamage = true;
-        try {
-            target.hurt(DamageSource.playerAttack(player), damage);
-        } finally {
-            dealingDamage = false;
-        }
+        damage(player, target, weapon, direction);
         if (weapon.type == DamageType.BLUNT && direction != AttackDirection.STAB) {
             attacker.machine.hitStop();
+        }
+    }
+
+    private static void damage(ServerPlayerEntity player, LivingEntity target, WeaponProfile weapon,
+                               AttackDirection direction) {
+        float damage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        if (player.getMainHandItem().getItem() instanceof WeaponItem) {
+            // The item attribute is a whole number; restore the half points of the table.
+            damage += weapon.damage - Math.round(weapon.damage);
+        }
+        damage *= weapon.damageMultiplier(direction);
+        if (weapon.has(Trait.MOUNTED) && player.getVehicle() instanceof AbstractHorseEntity) {
+            damage += 4;
+        }
+        if (weapon.has(Trait.BACKSTAB) && behind(player, target)) {
+            damage *= 2;
+        }
+
+        float pierce = weapon.has(Trait.PIERCE_ON_STAB) && direction != AttackDirection.STAB
+                ? 0 : weapon.armorPierce;
+        // Armour is lowered only for the duration of this one hit.
+        ModifiableAttributeInstance armor = target.getAttribute(Attributes.ARMOR);
+        ModifiableAttributeInstance toughness = target.getAttribute(Attributes.ARMOR_TOUGHNESS);
+        AttributeModifier lower = new AttributeModifier(PIERCE_ID, "chivalry armor pierce", -pierce,
+                AttributeModifier.Operation.MULTIPLY_TOTAL);
+        boolean hurt;
+        if (pierce > 0 && armor != null) {
+            armor.addTransientModifier(lower);
+        }
+        if (pierce > 0 && toughness != null) {
+            toughness.addTransientModifier(lower);
+        }
+        if (weapon.type == DamageType.CHOP && target instanceof PlayerEntity && target.isBlocking()) {
+            ((PlayerEntity) target).disableShield(true);
+        }
+        dealingDamage = true;
+        try {
+            hurt = target.hurt(DamageSource.playerAttack(player), damage);
+        } finally {
+            dealingDamage = false;
+            if (armor != null) {
+                armor.removeModifier(lower);
+            }
+            if (toughness != null) {
+                toughness.removeModifier(lower);
+            }
+        }
+        if (!hurt) {
+            return;
+        }
+        if (weapon.knockback > 0) {
+            target.knockback(weapon.knockback, player.getX() - target.getX(), player.getZ() - target.getZ());
+            target.hurtMarked = true;
+        }
+        if (weapon.has(Trait.STUN)) {
+            target.addEffect(new EffectInstance(Effects.MOVEMENT_SLOWDOWN, 20, 2));
+        }
+    }
+
+    private static boolean behind(ServerPlayerEntity attacker, LivingEntity target) {
+        Vector3d look = target.getViewVector(1.0F);
+        Vector3d to = attacker.position().subtract(target.position());
+        return new Vector3d(look.x, 0, look.z).normalize().dot(new Vector3d(to.x, 0, to.z).normalize()) < -0.5D;
+    }
+
+    /** Heavy blades slow whoever holds them. */
+    private static void updateWeight(ServerPlayerEntity player, WeaponProfile held) {
+        ModifiableAttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) {
+            return;
+        }
+        boolean heavy = held != null && held.has(Trait.SLOW_HOLDER);
+        AttributeModifier current = speed.getModifier(WEIGHT_ID);
+        if (heavy && current == null) {
+            speed.addTransientModifier(new AttributeModifier(WEIGHT_ID, "chivalry weight", -0.15D,
+                    AttributeModifier.Operation.MULTIPLY_TOTAL));
+        } else if (!heavy && current != null) {
+            speed.removeModifier(current);
+        }
+    }
+
+    @SubscribeEvent
+    public void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayerEntity) {
+            updateWeight((ServerPlayerEntity) event.player,
+                    Weapons.profile(event.player.getMainHandItem().getItem()));
         }
     }
 

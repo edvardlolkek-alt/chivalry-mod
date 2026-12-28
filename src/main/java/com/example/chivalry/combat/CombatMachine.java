@@ -64,6 +64,9 @@ public final class CombatMachine {
     public void markLanded() { landed = true; }
 
     public void attack(AttackDirection wanted) {
+        if (weapon.has(Trait.STAB_ONLY)) {
+            wanted = AttackDirection.STAB;
+        }
         if (state == CombatState.IDLE) {
             chain = 0;
             startWindup(wanted, riposte > 0 ? 4 : 0);
@@ -72,7 +75,7 @@ public final class CombatMachine {
             if (wanted != direction && !morphed && elapsed < duration - rules.pointOfNoReturn
                     && stamina >= rules.morphCost) {
                 spend(rules.morphCost);
-                AttackTimings timings = weapon.timings(wanted);
+                AttackTimings timings = weapon.timings(wanted, rules.windupScale);
                 direction = wanted;
                 enter(CombatState.WINDUP, Math.max(4, timings.windup - 3));
                 releaseTicks = timings.release;
@@ -222,7 +225,7 @@ public final class CombatMachine {
     }
 
     private void startWindup(AttackDirection wanted, int faster) {
-        AttackTimings timings = weapon.timings(wanted);
+        AttackTimings timings = weapon.timings(wanted, rules.windupScale);
         // An exhausted fighter still attacks, only slower.
         int slower = stamina < rules.attackCost ? 4 : 0;
         spend(rules.attackCost);

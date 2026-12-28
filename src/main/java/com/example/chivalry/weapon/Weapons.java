@@ -2,6 +2,7 @@ package com.example.chivalry.weapon;
 
 import com.example.chivalry.ChivalryMod;
 import com.example.chivalry.combat.DamageType;
+import com.example.chivalry.combat.Trait;
 import com.example.chivalry.combat.WeaponProfile;
 import net.minecraft.item.AxeItem;
 import net.minecraft.item.Item;
@@ -9,6 +10,7 @@ import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.SwordItem;
 import net.minecraft.item.TridentItem;
+import net.minecraftforge.common.ToolType;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.RegistryObject;
 import net.minecraftforge.registries.DeferredRegister;
@@ -29,19 +31,33 @@ public final class Weapons {
         }
     };
 
-    private static final WeaponProfile VANILLA_AXE =
-            new WeaponProfile("vanilla_axe", DamageType.CHOP, false, 2.9D, 1.15F, 9, 0.6F, 1.2F);
-    private static final WeaponProfile TRIDENT =
-            new WeaponProfile("trident", DamageType.CUT, true, 4.0D, 1.1F, 9, 1.35F, 0.8F);
+    private static final WeaponProfile VANILLA_AXE = new WeaponProfile("vanilla_axe", DamageType.CHOP, false,
+            2.8D, 1.0F, 9, .225F, .25F, .225F, 0.6F, 1.2F, 9, 0, 0);
+    private static final WeaponProfile TRIDENT = new WeaponProfile("trident", DamageType.CUT, true,
+            4.0D, 1.1F, 9, .35F, .35F, .25F, 1.35F, 0.8F, 1, 0, 0);
 
     static {
         for (WeaponProfile profile : WeaponTable.ALL.values()) {
             ALL.add(ITEMS.register(profile.id,
-                    () -> new WeaponItem(profile, new Item.Properties().tab(GROUP))));
+                    () -> new WeaponItem(profile, properties(profile))));
         }
     }
 
     private Weapons() {
+    }
+
+    private static Item.Properties properties(WeaponProfile profile) {
+        Item.Properties properties = new Item.Properties().tab(GROUP);
+        if (profile.has(Trait.MINES) || profile.has(Trait.BREAKS_BLOCKS)) {
+            properties.addToolType(ToolType.PICKAXE, 2);
+        }
+        if (profile.has(Trait.BREAKS_BLOCKS)) {
+            properties.addToolType(ToolType.AXE, 2);
+        }
+        if (profile.has(Trait.DIGS)) {
+            properties.addToolType(ToolType.SHOVEL, 2);
+        }
+        return properties;
     }
 
     public static void register(IEventBus modBus) {

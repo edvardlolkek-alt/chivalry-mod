@@ -3,6 +3,7 @@ package com.example.chivalry.combat;
 /** Tunable numbers of the state machine. All durations are in ticks. */
 public final class CombatRules {
     public float maxStamina = 100;
+    public float windupScale = 2.0F;
     public float regenPerTick = 1.2F;
     public int regenDelay = 20;
     public boolean mirrorSlashCounter = false;
