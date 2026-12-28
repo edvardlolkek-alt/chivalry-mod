@@ -16,7 +16,7 @@ public final class CombatPlayerModel<T extends LivingEntity> extends PlayerModel
     private static final float RAD = (float) Math.PI / 180.0F;
 
     /** Where the fist holds the weapon, in the arm's own pixels. */
-    private static final float GRIP_X = -1.0F, GRIP_Y = 9.5F, GRIP_Z = -0.5F;
+    private static final float GRIP_X = -1.0F, GRIP_Y = 8.0F, GRIP_Z = -1.5F;
     private float wrist;
     private float lean;
 
@@ -117,7 +117,7 @@ public final class CombatPlayerModel<T extends LivingEntity> extends PlayerModel
         leftArm.yRot = (float) MathHelper.atan2(-dx, -dz);
         leftArm.zRot = 0.0F;
         // The shoulder gives a little so the hand lands on the grip.
-        float give = MathHelper.clamp(length - 9.0F, -3.0F, 3.0F);
+        float give = MathHelper.clamp(length - 8.0F, -3.0F, 3.0F);
         leftArm.x += dx * give;
         leftArm.y += dy * give;
         leftArm.z += dz * give;

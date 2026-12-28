@@ -8,7 +8,8 @@ import java.util.List;
 /** Which way of holding belongs to which weapon. */
 public final class Stances {
     private static final List<String> DAGGERS = Arrays.asList("dagger", "knife", "katar");
-    private static final List<String> GREATSWORDS = Arrays.asList("longsword", "greatsword", "messer");
+    private static final List<String> GREATSWORDS = Arrays.asList("longsword", "greatsword", "messer",
+            "highland_sword");
     private Stances() {
     }
 

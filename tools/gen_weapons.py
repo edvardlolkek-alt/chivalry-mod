@@ -279,12 +279,12 @@ def materials():
 
 # length above the hand, length below, head size -- per weapon
 SIZES = {
- 'longsword':(22,6), 'greatsword':(27,7), 'messer':(21,6), 'highland_sword':(30,8),
+ 'longsword':(22,8), 'greatsword':(27,8), 'messer':(21,8), 'highland_sword':(30,9),
  'dane_axe':(24,8), 'battle_axe':(18,7), 'war_axe':(20,7), 'executioners_axe':(24,8), 'halberd':(27,10),
  'glaive':(27,9), 'poleaxe':(23,9), 'polehammer':(24,9), 'spear':(29,10), 'goedendag':(22,8),
  'maul':(20,7), 'heavy_mace':(17,6), 'two_handed_hammer':(20,7), 'war_club':(20,6), 'quarterstaff':(19,14),
- 'sledgehammer':(19,7), 'shovel':(19,8), 'arming_sword':(17,4), 'short_sword':(13,4), 'falchion':(16,4),
- 'cavalry_sword':(20,4), 'rapier':(21,4), 'dagger':(10,3), 'knife':(8,3), 'katar':(10,2), 'hand_axe':(12,4),
+ 'sledgehammer':(19,7), 'shovel':(19,8), 'arming_sword':(17,4.2), 'short_sword':(13,4.2), 'falchion':(16,4.2),
+ 'cavalry_sword':(20,4.2), 'rapier':(21,4.2), 'dagger':(10,3), 'knife':(8,3), 'katar':(10,2), 'hand_axe':(12,4),
  'hatchet':(10,3), 'war_pick':(13,4), 'mace':(12,4), 'morning_star':(12,4), 'warhammer':(12,4),
  'cudgel':(11,3), 'short_spear':(23,9),
 }
@@ -307,33 +307,33 @@ def boxes(wid, shape, p):
     if shape == 'blade':
         w = p['width'] * (.75 if wid != 'rapier' else .55)
         hilt = low - 1.4
-        box(-.6, .6, -hilt, 2, 1.2, 'leather')
+        box(-.8, .8, -hilt, 3, 1.6, 'leather')     # the fist is at 0, well under the guard
         box(-1.1, 1.1, -low, -hilt, 1.8, 'brass')
         g = p['guard'] * .72
-        box(-g, g, 2, 3.2, 1.6, 'brass')
+        box(-g, g, 3, 4.4, 2.2, 'brass')
         if p.get('basket'):
-            box(g - .7, g, -2.5, 2, .8, 'brass'); box(.6, g, -3.2, -2.5, .8, 'brass')
+            box(g - .7, g, -2.8, 3, .8, 'brass'); box(.8, g, -3.4, -2.8, .8, 'brass')
         if wid in ('longsword', 'greatsword', 'highland_sword'):
-            box(-g - .5, -g + .5, 1.6, 3.6, 1.9, 'brass'); box(g - .5, g + .5, 1.6, 3.6, 1.9, 'brass')
+            box(-g - .5, -g + .5, 2.6, 4.8, 2.5, 'brass'); box(g - .5, g + .5, 2.6, 4.8, 2.5, 'brass')
         n = 10
-        start, end = 3.2, top - 3
+        start, end = 4.4, top - 2
         for i in range(n):
             t = (i + .5) / n
             c = p.get('curve', 0) * .7 * t * t
             half = w + p.get('widen', 0) * .7 * t
             a, b = start + (end - start) * i / n, start + (end - start) * (i + 1) / n
             if p.get('single'):
-                box(c - half * .8, c, a, b, .9, 'dark')
-                box(c, c + half, a, b, .6, 'edge')
+                box(c - half * .8, c, a, b, 1.3, 'dark')
+                box(c, c + half, a, b, .9, 'edge')
             else:
-                box(c - half, c - half * .45, a, b, .45, 'edge')
-                box(c - half * .45, c + half * .45, a, b, .9, 'steel')
-                box(c + half * .45, c + half, a, b, .45, 'edge')
-                if t < .7 and w > 1.2: box(c - .25, c + .25, a, b, 1.0, 'dark')
+                box(c - half, c - half * .45, a, b, .8, 'edge')
+                box(c - half * .45, c + half * .45, a, b, 1.3, 'steel')
+                box(c + half * .45, c + half, a, b, .8, 'edge')
+                if t < .7 and w > 1.2: box(c - .25, c + .25, a, b, 1.45, 'dark')
         c = p.get('curve', 0) * .7
         half = w + p.get('widen', 0) * .7
         for i, f in enumerate((.82, .55, .28)):
-            box(c - half * f, c + half * f, end + i, end + i + 1, .6, 'edge')
+            box(c - half * f, c + half * f, end + i, end + i + 1, .8, 'edge')
     elif shape == 'katar':
         box(-3, -2.2, -3, 4, .9, 'dark'); box(2.2, 3, -3, 4, .9, 'dark')
         box(-2.2, 2.2, -.6, .6, 1.2, 'leather'); box(-3, 3, 3.2, 4.4, 1.1, 'brass')
@@ -471,8 +471,8 @@ def model(wid, shape, p, mats):
     def d(rot, tr, s): return {"rotation": rot, "translation": tr, "scale": [s] * 3}
     base = {"textures": dict({m: f"chivalry:item/m_{m}" for m in mats}, particle="chivalry:item/m_steel"),
             "elements": [element(b) for b in boxes(wid, shape, p)],
-            "display": {"thirdperson_righthand": d([0, side, 0], [0, -1.5, .5], s3),
-                        "thirdperson_lefthand": d([0, -side, 0], [0, -1.5, .5], s3),
+            "display": {"thirdperson_righthand": d([0, side, 0], [0, -0.5, 2], s3),
+                        "thirdperson_lefthand": d([0, -side, 0], [0, -0.5, 2], s3),
                         "firstperson_righthand": d([0, turn, 0], [0, 0, 0], s1),
                         "firstperson_lefthand": d([0, -turn, 0], [0, 0, 0], s1),
                         "ground": d([0, 0, 90], [0, 2, 0], .7)}}

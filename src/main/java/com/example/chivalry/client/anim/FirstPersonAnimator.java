@@ -19,6 +19,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 /** Draws the sword arm from the current pose instead of the vanilla hand. */
 public final class FirstPersonAnimator {
+    private static final float FIST = 0.07F;
     private static final float SHOULDER_X = 0.90F;
     private static final float SHOULDER_Y = -1.20F;
     private static final float SHOULDER_Z = -0.25F;
@@ -58,7 +59,7 @@ public final class FirstPersonAnimator {
         float z = pose[AnimationLibrary.FP_Z];
 
         if (!player.isInvisible()) {
-            drawArm(minecraft, player, event, matrix, x + 0.01F, y - 0.17F, z + 0.04F, true);
+            drawArm(minecraft, player, event, matrix, x + 0.01F, y - 0.02F, z + 0.03F, true);
             if (weapon.twoHanded) {
                 // The second hand follows the weapon's shaft.
                 Vector3f grip = new Vector3f(0, Stances.offHand(actor.getStance()) * FP_PIXEL, 0);
@@ -66,7 +67,7 @@ public final class FirstPersonAnimator {
                 grip.transform(Vector3f.ZP.rotationDegrees(pose[AnimationLibrary.FP_ROLL] + 22.0F * sprint));
                 grip.transform(Vector3f.YP.rotationDegrees(pose[AnimationLibrary.FP_YAW]));
                 drawArm(minecraft, player, event, matrix,
-                        x + grip.x() - 0.05F, y + grip.y() - 0.16F, z + grip.z() + 0.02F, false);
+                        x + grip.x() - 0.01F, y + grip.y() - 0.02F, z + grip.z() + 0.02F, false);
             }
         }
 
@@ -94,7 +95,8 @@ public final class FirstPersonAnimator {
         float axisLength = (float) Math.sqrt(dz * dz + dx * dx);
 
         matrix.pushPose();
-        matrix.translate(x, y, z);
+        // The arm reaches a little past the grip, so the fist closes around it.
+        matrix.translate(x + dx * FIST, y + dy * FIST, z + dz * FIST);
         if (axisLength > 0.001F) {
             float angle = (float) Math.toDegrees(Math.acos(dy));
             matrix.mulPose(new Quaternion(new Vector3f(dz / axisLength, 0, -dx / axisLength), angle, true));
