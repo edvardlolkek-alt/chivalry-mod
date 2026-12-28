@@ -11,9 +11,9 @@ buildscript {
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'java'
 
-version = '0.13.0'
-group = 'com.example.chivalry'
-archivesBaseName = 'chivalry-1.16.5'
+version = '0.1.0'
+group = 'com.example.bladewound'
+archivesBaseName = 'bladewound-1.16.5'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(8)
 
@@ -23,11 +23,11 @@ minecraft {
     runs {
         client {
             workingDirectory project.file('run')
-            mods { chivalry { source sourceSets.main } }
+            mods { bladewound { source sourceSets.main } }
         }
         server {
             workingDirectory project.file('run')
-            mods { chivalry { source sourceSets.main } }
+            mods { bladewound { source sourceSets.main } }
         }
     }
 }

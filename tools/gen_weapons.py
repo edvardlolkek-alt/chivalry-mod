@@ -1,6 +1,9 @@
-"""Single source of the weapon list: writes the Java table, item models, textures and names."""
+"""Weapon list: writes the Java table, 3D item models (held exactly like vanilla swords), textures and names."""
 import json, math, os
 from PIL import Image
+
+A = 'src/main/resources/assets/bladewound'
+for d in ('textures/item', 'models/item', 'lang'): os.makedirs(f'{A}/{d}', exist_ok=True)
 
 # id, english, russian, type, hands(1/2), size(n=normal,b=big,p=pole), reach, speed, damage, stab, overhead, shape, params
 W = []
@@ -456,92 +459,112 @@ def element(b):
     assert all(-16 <= v <= 32 for v in lo + hi), b
     return e
 
-# how large the weapon is drawn in first person, by overall length
-def first_scale(wid):
+SWORDS = {'longsword', 'greatsword', 'messer', 'highland_sword', 'arming_sword', 'short_sword', 'falchion',
+          'cavalry_sword', 'rapier'}
+
+# ---- display: the same transforms as vanilla item/handheld, mapped onto a model that stands upright
+def mul(a, b): return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+def rot(x, y, z):
+    def r(axis, deg):
+        c, sn = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        m = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+        i, j = {0: (1, 2), 1: (2, 0), 2: (0, 1)}[axis]
+        m[i][i] = c; m[j][j] = c; m[i][j] = -sn; m[j][i] = sn
+        return m
+    return mul(mul(r(0, x), r(1, y)), r(2, z))
+
+GRIP = (-4.5, -4.5, 0)   # where the handle is on a vanilla sword sprite
+
+def held(z, translation, scale, k, left):
+    """z, translation, scale: the vanilla values. Our blade points up, the sprite's points diagonally."""
+    m = rot(0, -90, z)
+    t = [round(translation[i] + scale * sum(m[i][j] * GRIP[j] for j in range(3)), 3) for i in range(3)]
+    side = 90 if left else -90
+    turn = -(z - 45) if left else z - 45
+    return {"rotation": [0, side, turn], "translation": t, "scale": [round(scale * UNIT * k, 3)] * 3}
+
+def display(wid, blocking):
     total = sum(SIZES[wid])
-    return round(min(.62, max(.40, 13.0 / total)), 3)
+    k3 = min(1.0, max(.82, 34 / total))
+    k1 = min(1.0, 25 / total)
+    d = {"thirdperson_righthand": held(55, (0, 4, .5), .85, k3, False),
+         "thirdperson_lefthand": held(55, (0, 4, .5), .85, k3, True),
+         "firstperson_righthand": held(25, (1.13, 3.2, 1.13), .68, k1, False),
+         "firstperson_lefthand": held(25, (1.13, 3.2, 1.13), .68, k1, True),
+         "ground": {"rotation": [0, 0, 90], "translation": [0, 2, 0], "scale": [.8] * 3}}
+    if blocking:   # the blade across the view, like the old sword block
+        d["firstperson_righthand"] = {"rotation": [0, 15, 62], "translation": [-3.5, 3.2, -0.5],
+                                      "scale": [round(UNIT * .62 * k1, 3)] * 3}
+    return d
 
-TWO_HANDED = {row[0] for row in W if row[4] == 2}
+def model(wid, shape, p, mats, blocking=False):
+    base = {"textures": dict({m: f"bladewound:item/m_{m}" for m in mats}, particle="bladewound:item/m_steel"),
+            "elements": [element(b) for b in boxes(wid, shape, p)], "display": display(wid, blocking)}
+    icon = {"loader": "forge:item-layers", "textures": {"layer0": f"bladewound:item/{wid}"}}
+    out = {"loader": "forge:separate-perspective", "gui_light": "front",
+           "textures": {"particle": "bladewound:item/m_steel"},
+           "base": base, "perspectives": {"gui": icon, "fixed": icon}}
+    if wid in SWORDS and not blocking:
+        out["overrides"] = [{"predicate": {"bladewound:blocking": 1}, "model": f"bladewound:item/{wid}_blocking"}]
+    return out
 
-def model(wid, shape, p, mats):
-    s3 = UNIT
-    s1 = round(UNIT * first_scale(wid), 3)
-    side = 70 if wid in TWO_HANDED else 30   # one hand: show the flat from the front
-    turn = 20 if shape in ('axe', 'pick', 'shovel') else 50   # show the flat of the head
-    def d(rot, tr, s): return {"rotation": rot, "translation": tr, "scale": [s] * 3}
-    base = {"textures": dict({m: f"chivalry:item/m_{m}" for m in mats}, particle="chivalry:item/m_steel"),
-            "elements": [element(b) for b in boxes(wid, shape, p)],
-            "display": {"thirdperson_righthand": d([0, side, 0], [0, -0.5, 2], s3),
-                        "thirdperson_lefthand": d([0, -side, 0], [0, -0.5, 2], s3),
-                        "firstperson_righthand": d([0, turn, 0], [0, 0, 0], s1),
-                        "firstperson_lefthand": d([0, -turn, 0], [0, 0, 0], s1),
-                        "ground": d([0, 0, 90], [0, 2, 0], .7)}}
-    icon = {"loader": "forge:item-layers", "textures": {"layer0": f"chivalry:item/{wid}"}}
-    return {"loader": "forge:separate-perspective", "gui_light": "front",
-            "textures": {"particle": "chivalry:item/m_steel"},
-            "base": base, "perspectives": {"gui": icon, "fixed": icon}}
-
-A = 'src/main/resources/assets/chivalry'
-for d in ('textures/item', 'models/item'): os.makedirs(f'{A}/{d}', exist_ok=True)
 mats = materials()
-for old in ('n', 'b', 'p'):
-    if os.path.exists(f'{A}/models/item/base_{old}.json'): os.remove(f'{A}/models/item/base_{old}.json')
 rows = []
+names = {'ru_ru': {}, 'en_us': {}}
 for wid, en, ru, kind, hands, size, reach, speed, dmg, stab, over, shape, p in W:
     texture(shape, p).save(f'{A}/textures/item/{wid}.png')
     json.dump(model(wid, shape, p, mats), open(f'{A}/models/item/{wid}.json', 'w'))
-    r_, aps, dm, ws, wt, wo, targets, pierce, knock, traits = STATS[wid]
-    tr = ''.join(f', Trait.{t}' for t in traits)
-    rows.append(f'        add("{wid}", DamageType.{kind}, {"true" if hands == 2 else "false"}, {r_}D, {aps}F, {dm}F, {ws}F, {wt}F, {wo}F,\n                {stab}F, {over}F, {targets}, {pierce}F, {knock}F{tr});')
-for lang, col, extra in (('en_us', 1, ['Chivalry weapons', 'Cutting: passes through enemies', 'Chopping: cleaves crowds, bonus against armour', 'Blunt: stops on hit, next attack comes sooner', 'Two-handed', 'One-handed']),
-                         ('ru_ru', 2, ['Оружие Chivalry', 'Рубящее: проходит сквозь врагов', 'Топорное: прорубает толпу, сильнее по броне', 'Дробящее: застревает в цели, следующий удар быстрее', 'Двуручное', 'Одноручное'])):
-    path = f'{A}/lang/{lang}.json'
-    j = json.load(open(path))
-    for row in W: j['item.chivalry.' + row[0]] = row[col]
-    j.update(zip(['itemGroup.chivalry', 'chivalry.type.cut', 'chivalry.type.chop', 'chivalry.type.blunt', 'chivalry.hands.two', 'chivalry.hands.one'], extra))
-    json.dump(j, open(path, 'w'), ensure_ascii=False, indent=2)
+    if wid in SWORDS:
+        json.dump(model(wid, shape, p, mats, True), open(f'{A}/models/item/{wid}_blocking.json', 'w'))
+    st = STATS[wid]
+    rows.append(f'        add("{wid}", Kind.{kind}, {st[2]}F, {st[1]}F, {"true" if wid in SWORDS else "false"});')
+    names['en_us']['item.bladewound.' + wid] = en
+    names['ru_ru']['item.bladewound.' + wid] = ru
 
-open('src/main/java/com/example/chivalry/weapon/WeaponTable.java', 'w').write('''package com.example.chivalry.weapon;
+extra = {
+ 'en_us': ['Blade & Wound weapons', 'Cutting: may cause bleeding', 'Chopping: may break armour', 'Blunt: may break bones',
+           'Right click: block 70% of the damage', 'COUNTER +2', 'Ready', '%s was bled dry'],
+ 'ru_ru': ['Оружие Blade & Wound', 'Режущее: может вызвать кровотечение', 'Рубящее: может расколоть броню',
+           'Дробящее: может сломать кости', 'ПКМ: блок, гасит 70% урона', 'КОНТРАТАКА +2', 'Готов', '%s истёк кровью']}
+keys = ['itemGroup.bladewound', 'bladewound.kind.cut', 'bladewound.kind.chop', 'bladewound.kind.blunt',
+        'bladewound.block', 'bladewound.counter', 'bladewound.ready', 'death.attack.bladewound.bleed']
+for lang, table in names.items():
+    table.update(zip(keys, extra[lang]))
+    json.dump(table, open(f'{A}/lang/{lang}.json', 'w'), ensure_ascii=False, indent=2)
 
-import com.example.chivalry.combat.DamageType;
-import com.example.chivalry.combat.Trait;
-import com.example.chivalry.combat.WeaponProfile;
+open('src/main/java/com/example/bladewound/WeaponTable.java', 'w').write("""package com.example.bladewound;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Generated by tools/gen_weapons.py. Edit the numbers there. */
 public final class WeaponTable {
-    public static final Map<String, WeaponProfile> ALL = new LinkedHashMap<>();
+    public static final class Stats {
+        public final Kind kind;
+        public final float damage;
+        public final float attacksPerSecond;
+        public final boolean blocks;
+
+        private Stats(Kind kind, float damage, float attacksPerSecond, boolean blocks) {
+            this.kind = kind;
+            this.damage = damage;
+            this.attacksPerSecond = attacksPerSecond;
+            this.blocks = blocks;
+        }
+    }
+
+    public static final Map<String, Stats> ALL = new LinkedHashMap<>();
 
     static {
-''' + '\n'.join(rows) + '''
+""" + '\n'.join(rows) + """
     }
 
     private WeaponTable() {
     }
 
-    private static void add(String id, DamageType type, boolean twoHanded, double reach, float speed,
-                            float damage, float slashWindup, float stabWindup, float overheadWindup,
-                            float stab, float overhead, int targets, float pierce, float knockback,
-                            Trait... traits) {
-        ALL.put(id, new WeaponProfile(id, type, twoHanded, reach, speed, damage, slashWindup, stabWindup,
-                overheadWindup, stab, overhead, targets, pierce, knockback, traits));
+    private static void add(String id, Kind kind, float damage, float speed, boolean blocks) {
+        ALL.put(id, new Stats(kind, damage, speed, blocks));
     }
 }
-''')
-
-for lang, names in (('ru_ru', ['Дальность: %s', 'Урон: %s', 'Только колющий удар', 'Пробитие брони только уколом', 'Двойной урон в спину', 'Бьёт сквозь блок', '+4 урона верхом', 'Замедляет в руке', 'Замедляет цель', 'Сильно выбивает блок', 'Ломает дерево и камень', 'Копает землю', 'Добывает руду', 'Пробивает %s%% брони', 'Отбрасывает']),
-                    ('en_us', ['Reach: %s', 'Damage: %s', 'Stab only', 'Pierces armour on stab only', 'Double damage from behind', 'Hits through blocks', '+4 damage mounted', 'Slows the holder', 'Slows the target', 'Crushes blocks', 'Breaks wood and stone', 'Digs soil', 'Mines ore', 'Ignores %s%% armour', 'Knocks back'])):
-    path = f'{A}/lang/{lang}.json'
-    j = json.load(open(path))
-    keys = ['reach', 'damage'] + ['trait.' + t for t in ('stab_only', 'pierce_on_stab', 'backstab', 'through_block', 'mounted', 'slow_holder', 'stun', 'crush_block', 'breaks_blocks', 'digs', 'mines')] + ['pierce', 'knockback']
-    j.update(zip(['chivalry.' + k for k in keys], names))
-    json.dump(j, open(path, 'w'), ensure_ascii=False, indent=2)
-
-sheet = Image.new('RGBA', (8 * 136, 5 * 136), (90, 96, 104, 255))
-for i, row in enumerate(W):
-    im = Image.open(f'{A}/textures/item/{row[0]}.png').resize((128, 128), Image.NEAREST)
-    sheet.alpha_composite(im, ((i % 8) * 136 + 4, (i // 8) * 136 + 4))
-sheet.save('/tmp/weapons_sheet.png')
+""")
 print(len(W), 'weapons')
