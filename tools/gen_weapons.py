@@ -186,23 +186,75 @@ def colour(shape, p, u, v):
         if p.get('tip') and top < u <= hi and a <= 1.6 * (hi - u) / 5 + 0.3: return steel
         return wood if lo <= u < start and a <= 1.3 else None
 
-def texture(shape, p):
-    img = Image.new('RGBA', (32, 32), (0, 0, 0, 0))
+def noise(x, y):
+    return ((x * 73856093) ^ (y * 19349663)) % 97 / 97.0
+
+def mix(a, b, t):
+    t = max(0.0, min(1.0, t))
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+def texture(shape, p, size=64):
+    k = size / 32.0
     r = math.sqrt(2)
-    for x in range(32):
-        for y in range(32):
-            dx, dy = x + .5 - 3, 29 - (y + .5)
+    cells = {}
+    for x in range(size):
+        for y in range(size):
+            dx, dy = (x + .5) / k - 3, 29 - (y + .5) / k
             u = (dx + dy) / r
-            v = (dy - dx) / r   # positive = upper left side
-            c = colour(shape, p, u, -v)
-            if c: img.putpixel((x, y), c + (255,))
-    # one pixel dark outline, like vanilla items
+            v = (dx - dy) / r
+            c = colour(shape, p, u, v)
+            if c is None: continue
+            material = ('brass' if c == GOLD else 'leather' if c == LEATHER else
+                        'wood' if c in (WOOD, WOODD) else 'steel')
+            cells[(x, y)] = (material, u, v)
+    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    def depth(x, y, sx, sy, material):
+        for i in range(1, 5):
+            other = cells.get((x + sx * i, y + sy * i))
+            if other is None or other[0] != material: return i
+        return 5
+    # hafted weapons get a leather grip where the hand is
+    hafted = sum(1 for m, _, _ in cells.values() if m == 'leather') == 0
+    for key, (material, u, v) in list(cells.items()):
+        if hafted and material == 'wood' and 5 < u < 12 and abs(v) < 2.2:
+            cells[key] = ('leather', u, v)
+    for (x, y), (material, u, v) in cells.items():
+        lit = depth(x, y, -1, -1, material)      # distance to the edge facing the light
+        shade = depth(x, y, 1, 1, material)
+        n = noise(x, y)
+        if material == 'steel':
+            c = mix((108, 118, 138), (204, 212, 224), 0.25 + u / 48 + 0.12 * math.sin(u * 0.45 - v * 0.6))
+            if lit <= 2: c = mix(c, (255, 255, 255), 0.85 - 0.3 * (lit - 1))
+            elif shade <= 2: c = mix(c, (62, 68, 88), 0.75 - 0.3 * (shade - 1))
+            if shape == 'blade' and abs(v - p.get('curve', 0) * max(0, (u - 14) / 22) ** 2) < 0.45 \
+                    and 36 - p['length'] * 36 + 1 < u < 36 - 7 and p['width'] >= 2:
+                c = mix(c, (84, 92, 112), 0.65)          # fuller
+            c = mix(c, (96, 104, 120), 0.35 if n > 0.93 else 0)
+        elif material == 'wood':
+            grain = math.sin(v * 4.2 + math.sin(u * 0.7) * 2.2)
+            c = mix((104, 68, 38), (156, 112, 66), 0.5 + 0.5 * grain)
+            if lit <= 2: c = mix(c, (202, 160, 102), 0.6)
+            elif shade <= 2: c = mix(c, (52, 32, 20), 0.6)
+            if n > 0.9: c = mix(c, (70, 44, 26), 0.6)
+        elif material == 'leather':
+            c = (92, 52, 34) if (u + v * 0.9) % 2.2 > 0.7 else (46, 26, 20)
+            if lit <= 1: c = mix(c, (160, 104, 66), 0.5)
+            elif shade <= 2: c = mix(c, (28, 16, 14), 0.5)
+        else:
+            c = mix((150, 112, 42), (224, 186, 92), 0.5 + 0.35 * math.sin(u * 1.3 + v))
+            if lit <= 2: c = mix(c, (255, 240, 180), 0.75)
+            elif shade <= 2: c = mix(c, (92, 62, 24), 0.7)
+        img.putpixel((x, y), c + (255,))
+    # outline tinted by the material next to it
     src = img.copy()
-    for x in range(32):
-        for y in range(32):
+    for x in range(size):
+        for y in range(size):
             if src.getpixel((x, y))[3]: continue
-            if any(0 <= x+i < 32 and 0 <= y+j < 32 and src.getpixel((x+i, y+j))[3] for i, j in ((1,0),(-1,0),(0,1),(0,-1))):
-                img.putpixel((x, y), (34, 30, 34, 255))
+            near = [src.getpixel((x+i, y+j)) for i, j in ((1,0),(-1,0),(0,1),(0,-1))
+                    if 0 <= x+i < size and 0 <= y+j < size]
+            near = [c for c in near if c[3]]
+            if near:
+                img.putpixel((x, y), mix(near[0][:3], (16, 12, 18), 0.82) + (255,))
     return img
 
 def display(third, first):

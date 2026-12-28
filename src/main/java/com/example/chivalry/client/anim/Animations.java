@@ -17,12 +17,13 @@ public final class Animations {
         private int elapsed;
         private int duration;
         private int age;
+        private int stance;
         private final float[] from = new float[AnimationLibrary.SIZE];
         private final float[] pose = new float[AnimationLibrary.SIZE];
 
         private Actor() {
-            AnimationLibrary.sample(CombatState.IDLE, direction, 0, from);
-            AnimationLibrary.sample(CombatState.IDLE, direction, 0, pose);
+            AnimationLibrary.sample(CombatState.IDLE, direction, 0, from, stance);
+            AnimationLibrary.sample(CombatState.IDLE, direction, 0, pose, stance);
         }
 
         public boolean isActive() {
@@ -37,10 +38,19 @@ public final class Animations {
             return direction;
         }
 
+        /** Switching weapons eases into the new way of holding it. */
+        public void setStance(int next) {
+            if (next != stance) {
+                System.arraycopy(pose(0), 0, from, 0, AnimationLibrary.SIZE);
+                stance = next;
+                age = 0;
+            }
+        }
+
         /** The returned array is reused; read it immediately. */
         public float[] pose(float partialTicks) {
             float progress = duration == 0 ? 0 : (elapsed + partialTicks) / duration;
-            AnimationLibrary.sample(state, direction, progress, pose);
+            AnimationLibrary.sample(state, direction, progress, pose, stance);
             float blend = Math.min(1, (age + partialTicks) / BLEND_TICKS);
             AnimationLibrary.blend(from, pose, blend, pose);
             return pose;

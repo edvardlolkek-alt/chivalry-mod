@@ -25,12 +25,6 @@ public final class CombatMachine {
     private float stamina;
     private int revision;
     public boolean dirty = true;
-    private int parryGrace;
-
-    /** Extra parry ticks for a player with a high ping. */
-    public void setParryGrace(int ticks) {
-        parryGrace = ticks;
-    }
 
     public CombatMachine(CombatRules rules) {
         this.rules = rules;
@@ -176,7 +170,7 @@ public final class CombatMachine {
     /** @param drain how much harder than usual the attacking weapon is to block */
     public Defense defend(AttackDirection incoming, boolean facing, float drain) {
         if (facing && state == CombatState.BLOCK) {
-            if (elapsed < rules.parryWindow + parryGrace) {
+            if (elapsed < rules.parryWindow) {
                 spend(rules.parryCost);
                 enter(CombatState.IDLE, 0);
                 riposte = rules.riposteWindow;

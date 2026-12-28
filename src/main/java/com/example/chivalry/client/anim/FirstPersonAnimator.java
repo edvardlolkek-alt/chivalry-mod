@@ -9,6 +9,7 @@ import net.minecraft.client.entity.player.ClientPlayerEntity;
 import net.minecraft.client.renderer.entity.PlayerRenderer;
 import net.minecraft.client.renderer.model.ItemCameraTransforms;
 import net.minecraft.util.Hand;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.vector.Quaternion;
 import net.minecraft.util.math.vector.Vector3f;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
@@ -22,6 +23,7 @@ public final class FirstPersonAnimator {
     private static final float SHOULDER_Z = -0.05F;
 
     private final CombatInputHandler input;
+    private float sprint;
 
     public FirstPersonAnimator(CombatInputHandler input) {
         this.input = input;
@@ -39,11 +41,16 @@ public final class FirstPersonAnimator {
         if (!input.isCombatMode() && !actor.isActive()) {
             return;
         }
+        actor.setStance(Stances.of(Weapons.profile(event.getItemStack().getItem())));
         event.setCanceled(true);
         float[] pose = actor.pose(event.getPartialTicks());
+        boolean idle = actor.getState() == CombatState.IDLE;
+        sprint += ((idle && player.isSprinting() ? 1.0F : 0.0F) - sprint) * 0.12F;
+        float breath = idle
+                ? MathHelper.sin((player.tickCount + event.getPartialTicks()) * 0.07F) * 0.01F : 0.0F;
         MatrixStack matrix = event.getMatrixStack();
         float x = pose[AnimationLibrary.FP_X];
-        float y = pose[AnimationLibrary.FP_Y];
+        float y = pose[AnimationLibrary.FP_Y] + breath - 0.14F * sprint;
         float z = pose[AnimationLibrary.FP_Z];
 
         if (!player.isInvisible()) {
@@ -53,8 +60,8 @@ public final class FirstPersonAnimator {
         matrix.pushPose();
         matrix.translate(x, y, z);
         matrix.mulPose(Vector3f.YP.rotationDegrees(pose[AnimationLibrary.FP_YAW]));
-        matrix.mulPose(Vector3f.ZP.rotationDegrees(pose[AnimationLibrary.FP_ROLL]));
-        matrix.mulPose(Vector3f.XP.rotationDegrees(pose[AnimationLibrary.FP_PITCH]));
+        matrix.mulPose(Vector3f.ZP.rotationDegrees(pose[AnimationLibrary.FP_ROLL] + 22.0F * sprint));
+        matrix.mulPose(Vector3f.XP.rotationDegrees(pose[AnimationLibrary.FP_PITCH] - 18.0F * sprint));
         minecraft.getItemInHandRenderer().renderItem(player, event.getItemStack(),
                 ItemCameraTransforms.TransformType.FIRST_PERSON_RIGHT_HAND, false,
                 matrix, event.getBuffers(), event.getLight());

@@ -17,8 +17,18 @@ public final class AnimationLibrary {
     public static final int BODY_YAW = 12, R_PUSH = 13;
     public static final int SIZE = 14;
 
-    private static final float[] GUARD =
-            pose(0.56F, -0.52F, -0.72F, 0, 0, 0, -35, -10, 5, -30, 30, 0, 0, 0);
+    public static final int ONE_HAND = 0, DAGGER = 1, GREATSWORD = 2, POLE = 3, SPEAR = 4, SHORT_SPEAR = 5,
+            SHOULDER = 6;
+    /** How each kind of weapon is held while nothing else happens. */
+    private static final float[][] STANCES = {
+            pose(0.56F, -0.52F, -0.72F, 0, 0, 0, -25, 0, 5, 0, 0, 0, 0, 0),
+            pose(0.50F, -0.46F, -0.68F, -25, 0, 8, -50, -8, 5, 0, 0, 0, -5, 0),
+            pose(0.30F, -0.55F, -0.80F, -15, 0, 20, -50, -20, 0, -55, 38, 0, 10, 0),
+            pose(0.50F, -0.62F, -0.75F, -35, 15, 38, -35, -25, 10, -75, 40, 0, 18, 0),
+            pose(0.48F, -0.48F, -0.60F, -80, 6, 0, -15, -5, 8, -68, 35, 0, 28, 0.5F),
+            pose(0.58F, -0.40F, -0.58F, -75, 3, 0, -20, 0, 10, 0, 0, 0, 5, 0),
+            pose(0.66F, -0.46F, -0.60F, 30, 0, -28, -112, 5, 12, -40, 30, 0, 6, 0),
+    };
     private static final float[] BLOCK =
             pose(0.20F, -0.28F, -0.75F, -10, 0, 78, -95, -35, 0, -85, 45, 0, -10, 0);
     private static final float[] STAGGER =
@@ -57,13 +67,15 @@ public final class AnimationLibrary {
     }
 
     /** Writes the pose for a state at the given progress (0..1) into {@code out}. */
-    public static void sample(CombatState state, AttackDirection direction, float progress, float[] out) {
+    public static void sample(CombatState state, AttackDirection direction, float progress, float[] out,
+                              int stance) {
+        float[] guard = STANCES[stance];
         float t = Math.max(0, Math.min(1, progress));
         float[][] keys = keys(direction);
         switch (state) {
             case WINDUP:
                 // Fast pull back, then a readable hold before the strike.
-                blend(GUARD, keys[0], 1 - (1 - t) * (1 - t) * (1 - t), out);
+                blend(guard, keys[0], 1 - (1 - t) * (1 - t) * (1 - t), out);
                 break;
             case RELEASE:
                 if (t < 0.5F) {
@@ -73,16 +85,16 @@ public final class AnimationLibrary {
                 }
                 break;
             case RECOVERY:
-                blend(keys[2], GUARD, t * t * (3 - 2 * t), out);
+                blend(keys[2], guard, t * t * (3 - 2 * t), out);
                 break;
             case BLOCK:
                 blend(BLOCK, BLOCK, 0, out);
                 break;
             case STAGGER:
-                blend(STAGGER, GUARD, t * t, out);
+                blend(STAGGER, guard, t * t, out);
                 break;
             default:
-                blend(GUARD, GUARD, 0, out);
+                blend(guard, guard, 0, out);
         }
     }
 

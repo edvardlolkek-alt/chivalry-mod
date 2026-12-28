@@ -10,7 +10,6 @@ import com.example.chivalry.weapon.Weapons;
 import com.example.chivalry.weapon.WeaponItem;
 import com.example.chivalry.combat.Trait;
 import com.example.chivalry.combat.WeaponProfile;
-import com.example.chivalry.client.gui.GuideScreen;
 import net.minecraft.item.Item;
 import net.minecraft.item.SwordItem;
 import net.minecraftforge.client.event.InputEvent;
@@ -35,13 +34,7 @@ public final class CombatInputHandler {
     private boolean hasLast;
     private boolean combatMode;
     private boolean blockHeld;
-    private boolean helpShown;
-    private boolean greeted;
     private Item lastHeld;
-
-    public boolean isHelpShown() {
-        return helpShown;
-    }
 
     public boolean isCombatMode() {
         return combatMode;
@@ -76,7 +69,6 @@ public final class CombatInputHandler {
             ClientCombatState.reset();
             blockHeld = false;
             Animations.clear();
-            greeted = false;
             lastHeld = null;
             return;
         }
@@ -91,11 +83,6 @@ public final class CombatInputHandler {
             blockHeld = false;
             send(ActionMessage.Type.BLOCK_RELEASE);
         }
-        if (!greeted) {
-            greeted = true;
-            minecraft.player.displayClientMessage(new TranslationTextComponent("chivalry.welcome",
-                    KeyBindings.GUIDE.getTranslatedKeyMessage()), false);
-        }
         Item held = minecraft.player.getMainHandItem().getItem();
         if (held != lastHeld) {
             lastHeld = held;
@@ -103,12 +90,6 @@ public final class CombatInputHandler {
             if (ClientConfig.AUTO_COMBAT.get()) {
                 setCombatMode(isDedicatedWeapon(held));
             }
-        }
-        while (KeyBindings.GUIDE.consumeClick()) {
-            minecraft.setScreen(new GuideScreen());
-        }
-        while (KeyBindings.HELP.consumeClick()) {
-            helpShown = !helpShown;
         }
         while (KeyBindings.COMBAT_MODE.consumeClick()) {
             setCombatMode(!combatMode);

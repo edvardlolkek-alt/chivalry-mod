@@ -2,7 +2,6 @@ package com.example.chivalry;
 
 import com.example.chivalry.client.ClientSetup;
 import com.example.chivalry.combat.ServerCombat;
-import com.example.chivalry.command.ChivalryCommands;
 import com.example.chivalry.config.CommonConfig;
 import com.example.chivalry.network.CombatNetwork;
 import com.example.chivalry.weapon.Weapons;
@@ -29,7 +28,6 @@ public class ChivalryMod {
         modBus.addListener(this::onCommonSetup);
         Weapons.register(modBus);
         MinecraftForge.EVENT_BUS.register(new ServerCombat());
-        MinecraftForge.EVENT_BUS.register(new ChivalryCommands());
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientSetup.init(modBus));
     }
 
