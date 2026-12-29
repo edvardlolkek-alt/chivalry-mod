@@ -17,6 +17,7 @@ import net.minecraft.entity.ai.attributes.ModifiableAttributeInstance;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.inventory.EquipmentSlotType;
 import net.minecraft.potion.EffectInstance;
 import net.minecraft.potion.Effects;
 import net.minecraft.util.DamageSource;
@@ -86,16 +87,14 @@ public final class Combat {
         if (!(stack.getItem() instanceof WeaponItem) || player.getAttackStrengthScale(0.5F) < 0.9F) {
             return;
         }
-        WeaponTable.Stats stats = ((WeaponItem) stack.getItem()).stats;
         Body body = Body.of(player);
-        int endurance = Enchants.level(Enchants.ENDURANCE, stack);
-        float cost = stats.stamina * (1 - new float[]{0, 0.10F, 0.18F, 0.25F}[endurance]);
+        float cost = Plans.stamina(stack);
         // Out of breath you can still swing, but weakly.
         body.set("weak", stamina(body) < cost ? 1 : 0);
         spend(body, cost);
         Entity target = targetId < 0 ? null : player.level.getEntity(targetId);
         if (target instanceof LivingEntity && target != player && target.isAlive() && target.isAttackable()
-                && player.canSee(target) && distance(player, target) <= stats.reach + 0.75D) {
+                && player.canSee(target) && distance(player, target) <= Plans.reach(stack) + 0.75D) {
             player.attack(target);
         } else {
             player.resetAttackStrengthTicker();
@@ -133,7 +132,8 @@ public final class Combat {
             if (target instanceof PlayerEntity && !player.canHarmPlayer((PlayerEntity) target)) {
                 continue;
             }
-            target.hurt(DamageSource.playerAttack(player), kind.bashDamage);
+            target.hurt(DamageSource.playerAttack(player),
+                    kind.bashDamage + Plans.sum(player.getUseItem(), Plans.BASH));
             target.knockback(0.8F, -look.x, -look.z);
             target.hurtMarked = true;
             target.addEffect(new EffectInstance(Effects.MOVEMENT_SLOWDOWN, 20, 2));
@@ -168,6 +168,7 @@ public final class Combat {
         LivingEntity attacker = meleeAttacker(source);
         if (attacker instanceof PlayerEntity && attacker.getMainHandItem().getItem() instanceof WeaponItem) {
             event.setAmount(attackBonus((PlayerEntity) attacker, target, event.getAmount()));
+            Body.of(attacker).set("raw", Math.round(event.getAmount() * 100));
         }
         if (target instanceof PlayerEntity) {
             block((PlayerEntity) target, source, attacker, event);
@@ -176,22 +177,26 @@ public final class Combat {
 
     private static float attackBonus(PlayerEntity attacker, LivingEntity target, float amount) {
         ItemStack stack = attacker.getMainHandItem();
-        int duelist = Enchants.level(Enchants.DUELIST, stack);
-        int reaper = Enchants.level(Enchants.REAPER, stack);
-        if (duelist > 0 || reaper > 0) {
+        float duel = Plans.sum(stack, Plans.DUEL);
+        float crowd = Plans.sum(stack, Plans.CROWD);
+        if (duel > 0 || crowd > 0) {
             int enemies = attacker.level.getEntitiesOfClass(LivingEntity.class,
                     attacker.getBoundingBox().inflate(5.0D), other -> other != attacker && other.isAlive()
                             && (other instanceof IMob || other instanceof PlayerEntity)).size();
-            if (duelist > 0 && enemies <= 1) {
-                amount += 0.5F + duelist * 0.5F;
+            if (enemies <= 1) {
+                amount += duel;
             }
-            if (reaper > 0 && enemies >= 3) {
-                amount += 0.5F + reaper * 0.5F;
+            if (enemies >= 3) {
+                amount += crowd;
             }
         }
-        int executioner = Enchants.level(Enchants.EXECUTIONER, stack);
-        if (executioner > 0 && target.getHealth() < target.getMaxHealth() * 0.3F) {
-            amount *= 1.05F + executioner * 0.1F;
+        if (target.getHealth() < target.getMaxHealth() * 0.3F) {
+            amount *= 1 + Plans.sum(stack, Plans.EXECUTE);
+        }
+        Vector3d look = target.getViewVector(1.0F);
+        Vector3d to = attacker.position().subtract(target.position()).normalize();
+        if (look.x * to.x + look.z * to.z < -0.5D) {
+            amount *= 1 + Plans.sum(stack, Plans.BACK);
         }
         return Body.of(attacker).get("weak") > 0 ? amount * 0.4F : amount;
     }
@@ -216,7 +221,7 @@ public final class Combat {
         }
         Body body = Body.of(player);
         int held = using.getUseDuration() - player.getUseItemRemainingTicks();
-        int window = shield == null ? 4 : shield.parryTicks;
+        int window = shield == null ? 4 : shield.parryTicks + Math.round(Plans.sum(using, Plans.PARRY));
         clash(player);
         if (attacker != null && held <= window) {
             // Parry: no damage, the attacker is thrown off and you get your counter.
@@ -228,10 +233,9 @@ public final class Combat {
             player.displayClientMessage(new TranslationTextComponent("bladewound.parry"), true);
             return;
         }
-        float share = shield != null ? shield.block : weapon.block;
+        float share = Plans.block(using);
         float perDamage = shield != null ? shield.cost : weapon.twoHanded ? 4.0F : 5.0F;
-        int guard = Enchants.level(Enchants.GUARD, using);
-        float cost = event.getAmount() * perDamage * (1 - new float[]{0, 0.15F, 0.25F, 0.35F}[guard]);
+        float cost = event.getAmount() * perDamage * (1 + Plans.sum(using, Plans.COST));
         if (cost > stamina(body)) {
             spend(body, cost);
             player.getCooldowns().addCooldown(using.getItem(), 40);
@@ -249,8 +253,7 @@ public final class Combat {
                 attacker.hurt(DamageSource.thorns(player), 2.0F);
             }
         }
-        int riposte = attacker == null ? 0 : Enchants.level(Enchants.RIPOSTE, player.getMainHandItem());
-        float chance = COUNTER_CHANCE + new float[]{0, 0.10F, 0.15F, 0.20F}[riposte];
+        float chance = COUNTER_CHANCE + Plans.sum(using, Plans.COUNTER);
         if (attacker != null && player.getRandom().nextFloat() < chance) {
             body.set("counter", COUNTER_TICKS);
         }
@@ -307,14 +310,11 @@ public final class Combat {
             if (own.get("counter") > 0) {
                 own.set("counter", 0);
                 // Added after armour, so it is pure damage.
-                boolean riposte = Enchants.level(Enchants.RIPOSTE, attacker.getMainHandItem()) > 0;
-                event.setAmount(event.getAmount() + COUNTER_DAMAGE + (riposte ? 1 : 0));
+                event.setAmount(event.getAmount() + COUNTER_DAMAGE);
             }
             ItemStack stack = attacker.getMainHandItem();
-            int bloodlust = Enchants.level(Enchants.BLOODLUST, stack);
-            if (bloodlust > 0 && own.get("drink") == 0) {
-                own.set("drink", 40);
-                attacker.heal(Math.min(2.0F, event.getAmount() * (0.04F + bloodlust * 0.04F)));
+            if (stack.getItem() instanceof WeaponItem) {
+                improve((PlayerEntity) attacker, target, stack, own, blocked, event);
             }
         }
         boolean weak = attacker instanceof PlayerEntity && Body.of(attacker).get("weak") > 0;
@@ -328,6 +328,30 @@ public final class Combat {
         }
     }
 
+    /** Blueprint effects that act once the hit has landed. */
+    private static void improve(PlayerEntity attacker, LivingEntity target, ItemStack stack, Body own,
+                                boolean blocked, LivingDamageEvent event) {
+        float pierce = Plans.sum(stack, Plans.PIERCE);
+        float stopped = own.get("raw") / 100.0F - event.getAmount();
+        if (pierce > 0 && stopped > 0 && !blocked) {
+            // Give back part of what armour took.
+            event.setAmount(event.getAmount() + stopped * pierce);
+        }
+        float heal = Plans.sum(stack, Plans.HEAL);
+        if (heal > 0 && own.get("drink") == 0) {
+            own.set("drink", 40);
+            attacker.heal(Math.min(2.0F, event.getAmount() * heal));
+        }
+        float knock = Plans.sum(stack, Plans.KNOCK);
+        if (knock > 0 && !blocked) {
+            target.knockback(knock, attacker.getX() - target.getX(), attacker.getZ() - target.getZ());
+            target.hurtMarked = true;
+        }
+        if (attacker.getRandom().nextFloat() < Plans.sum(stack, Plans.HOOK)) {
+            interrupt(target, 40);
+        }
+    }
+
     private static boolean holdsKite(LivingEntity entity) {
         return entity.getOffhandItem().getItem() instanceof BwShieldItem
                 && ((BwShieldItem) entity.getOffhandItem().getItem()).kind == ShieldKind.KITE;
@@ -336,14 +360,17 @@ public final class Combat {
     private static void proc(ItemStack stack, LivingEntity target, Body body, int part) {
         Kind kind = ((WeaponItem) stack.getItem()).stats.kind;
         float roll = target.getRandom().nextFloat();
-        if (kind == Kind.CUT && roll < BLEED_CHANCE + 0.10F * Enchants.level(Enchants.DEEP_WOUNDS, stack)) {
+        // Each effect rolls on its own: a blueprint can add a second one.
+        if (roll < (kind == Kind.CUT ? BLEED_CHANCE : 0) + Plans.sum(stack, Plans.BLEED)) {
             body.set("bleed", 160);
-        } else if (kind == Kind.BLUNT && roll < FRACTURE_CHANCE + 0.08F * Enchants.level(Enchants.BONEBREAKER, stack)) {
+        }
+        if (target.getRandom().nextFloat() < (kind == Kind.BLUNT ? FRACTURE_CHANCE : 0) + Plans.sum(stack, Plans.FRACT)) {
             body.set("fracture" + part, 300);
             if (part == Body.HEAD) {
                 target.addEffect(new EffectInstance(Effects.CONFUSION, 120));
             }
-        } else if (kind == Kind.CHOP && roll < CRACK_CHANCE + 0.08F * Enchants.level(Enchants.SUNDER, stack)) {
+        }
+        if (target.getRandom().nextFloat() < (kind == Kind.CHOP ? CRACK_CHANCE : 0) + Plans.sum(stack, Plans.CRACK)) {
             body.set("crack", 160);
         }
     }
@@ -404,6 +431,9 @@ public final class Combat {
                 || !(entity instanceof PlayerEntity || entity.getPersistentData().contains(BladeWound.MOD_ID))) {
             return;
         }
+        if (entity instanceof PlayerEntity) {
+            freeShieldHand((PlayerEntity) entity);
+        }
         Body body = Body.of(entity);
         body.countDown("counter");
         body.countDown("bash");
@@ -450,6 +480,21 @@ public final class Combat {
         if (entity instanceof ServerPlayerEntity && entity.tickCount % 5 == 0) {
             sync((ServerPlayerEntity) entity, body);
         }
+    }
+
+    /** A two-handed weapon leaves no hand for a shield: it goes back to the inventory. */
+    private static void freeShieldHand(PlayerEntity player) {
+        ItemStack off = player.getOffhandItem();
+        if (!WeaponItem.holdsTwoHanded(player)
+                || !(off.getItem() instanceof BwShieldItem || off.getItem() == Items.SHIELD)) {
+            return;
+        }
+        ItemStack shield = off.copy();
+        player.setItemSlot(EquipmentSlotType.OFFHAND, ItemStack.EMPTY);
+        if (!player.inventory.add(shield)) {
+            player.drop(shield, false);
+        }
+        player.displayClientMessage(new TranslationTextComponent("bladewound.no_shield"), true);
     }
 
     private static void modifier(LivingEntity entity, Attribute attribute, UUID id, double amount, boolean on) {

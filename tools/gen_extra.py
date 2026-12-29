@@ -99,14 +99,14 @@ def mirrored(d):
 
 for name in SHIELDS:
     big = name in ('kite_shield', 'tower_shield')
-    k = {'buckler': .9, 'tower_shield': .9}.get(name, .95)
+    k = {'buckler': 1.35, 'round_shield': 1.35, 'kite_shield': 1.2, 'tower_shield': 1.15, 'spiked_shield': 1.45}[name]
     for blocking in (False, True):
         if blocking:
-            tp = third((-54, 30), (0, 0, -1), (2.5, 6 if big else 4, -8), k)
-            fp = first((0.2, 0, -1), (-0.3, -0.42 if big else -0.3, -0.9), .62 if big else .7)
+            tp = third((-54, 30), (0, 0, -1), (1.5, 8 if big else 5, -8), k)
+            fp = first((0.12, 0, -1), (-0.42, -0.5 if big else -0.36, -0.95), .66 if big else .8)
         else:
-            tp = third((-18, 0), (1, 0, -0.45), (9.5, 10, -1), k)
-            fp = first((0.25, 0, -1), (-0.72, -0.55 if big else -0.45, -0.95), .6 if big else .65)
+            tp = third((-18, 0), (0.45, 0, -1), (8.5, 10 if big else 9, -4.5), k)
+            fp = first((0.45, 0, -1), (-0.82, -0.52 if big else -0.4, -1.05), .72 if big else .88)
         display = {"thirdperson_lefthand": tp, "firstperson_lefthand": fp,
                    "thirdperson_righthand": mirrored(tp), "firstperson_righthand": mirrored(fp),
                    "ground": {"translation": [0, 2, 0], "scale": [.6] * 3}}
@@ -168,18 +168,6 @@ recipe('tower_shield', ['PIP', 'PIP', 'PIP'], I=I, P=P_)
 recipe('spiked_shield', ['NIN', 'IPI', ' I '], I=I, P=P_, N='minecraft:iron_nugget')
 
 # ---- texts
-ENCH = {  # id: (ru, en, ru description, en description)
- 'bloodlust': ('Жажда крови', 'Bloodlust', 'Лечит 8/12/16% урона, не чаще раза в 2 с', 'Heals 8/12/16% of damage, once in 2 s'),
- 'deep_wounds': ('Глубокие раны', 'Deep Wounds', 'Режущее: +10/20/30% к кровотечению', 'Cutting: +10/20/30% bleed chance'),
- 'bonebreaker': ('Костолом', 'Bonebreaker', 'Дробящее: +8/16/24% к перелому', 'Blunt: +8/16/24% fracture chance'),
- 'sunder': ('Раскол', 'Sunder', 'Рубящее: +8/16/24% к расколу брони', 'Chopping: +8/16/24% armour crack chance'),
- 'endurance': ('Выдержка', 'Endurance', 'Удары тратят на 10/18/25% меньше стамины', 'Swings cost 10/18/25% less stamina'),
- 'guard': ('Страж', 'Guard', 'Блок тратит на 15/25/35% меньше стамины', 'Blocking costs 15/25/35% less stamina'),
- 'duelist': ('Дуэлянт', 'Duelist', '+1/1,5/2 урона, когда враг рядом один', '+1/1.5/2 damage against a lone enemy'),
- 'reaper': ('Жнец толпы', 'Reaper', '+1/1,5/2 урона, когда врагов рядом 3 и больше', '+1/1.5/2 damage with 3+ enemies near'),
- 'executioner': ('Палач', 'Executioner', '+15/25/35% урона по раненым ниже 30%', '+15/25/35% damage below 30% health'),
- 'riposte': ('Ответный удар', 'Riposte', 'Контратака чаще (+10/15/20%) и сильнее (+1)', 'Counter more often (+10/15/20%) and +1'),
-}
 SHIELD_TEXT = {  # name: (ru, en, ru rule, en rule)
  'buckler': ('Баклер', 'Buckler', 'Широкое окно парирования, удар щитом быстрее', 'Wide parry window, faster bash'),
  'round_shield': ('Круглый щит', 'Round Shield', 'Ровный во всём', 'Good at everything'),
@@ -188,7 +176,7 @@ SHIELD_TEXT = {  # name: (ru, en, ru rule, en rule)
  'spiked_shield': ('Шипастый щит', 'Spiked Shield', 'Ранит того, кто по нему бьёт; сильный удар щитом', 'Hurts attackers; strong bash'),
 }
 common = {
- 'block.bladewound.warrior_forge': ('Кузница воина', "Warrior's Forge"),
+ 'block.bladewound.warrior_forge': ('Стол воина', "Warrior's Table"),
  'bladewound.stat.damage': ('Урон: %s', 'Damage: %s'),
  'bladewound.stat.speed': ('Скорость: %s уд/с', 'Speed: %s per second'),
  'bladewound.stat.reach': ('Дальность: %s бл.', 'Reach: %s blocks'),
@@ -201,20 +189,23 @@ common = {
  'bladewound.guard_break': ('Блок пробит!', 'Guard broken!'),
  'bladewound.stamina': ('Стамина', 'Stamina'),
  'bladewound.forge.hold': ('Возьмите оружие или щит в руку', 'Hold a weapon or a shield'),
- 'bladewound.forge.limit': ('Не больше двух чар на предмет', 'Two enchantments per item at most'),
- 'bladewound.forge.clear': ('Стереть все чары', 'Remove all'),
- 'bladewound.forge.cost': ('%s ур. + %s x %s', '%s lvl + %s x %s'),
- 'bladewound.forge.max': ('макс.', 'max'),
- 'bladewound.forge.poor': ('Не хватает опыта или материалов', 'Not enough levels or materials'),
+ 'bladewound.forge.cost': ('Установка: 4 железных слитка', 'Installing costs 4 iron ingots'),
+ 'bladewound.forge.empty': ('пусто', 'empty'),
+ 'bladewound.forge.remove': ('снять', 'remove'),
+ 'bladewound.forge.yours': ('Подходящие чертежи из инвентаря', 'Fitting blueprints you carry'),
+ 'bladewound.forge.none': ('Подходящих чертежей нет', 'No fitting blueprints'),
+ 'bladewound.no_shield': ('С двуручным оружием щит не взять', 'No shield with a two-handed weapon'),
 }
 for lang, i in (('ru_ru', 0), ('en_us', 1)):
     path = f'{A}/lang/{lang}.json'
     j = json.load(open(path))
     for k, v in common.items(): j[k] = v[i]
-    for k, v in ENCH.items():
-        j['enchantment.bladewound.' + k] = v[i]; j['bladewound.ench.' + k] = v[2 + i]
+    for k in list(j):
+        if k.startswith(('enchantment.', 'bladewound.ench.')): del j[k]
     for k, v in SHIELD_TEXT.items():
         j['item.bladewound.' + k] = v[i]; j['bladewound.shield.' + k] = v[2 + i]
     j['bladewound.subtitle.clash'] = ('Скрещение клинков', 'Blades clash')[i]
     dump(path, j)
 print(len(SHIELDS), 'shields')
+
+exec(open('tools/gen_plans.py').read())

@@ -7,29 +7,32 @@ import net.minecraftforge.fml.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-public final class EnchantMessage {
+public final class InstallMessage {
     private final BlockPos pos;
-    private final int index;
+    private final int slot;
+    private final int plan;
 
-    public EnchantMessage(BlockPos pos, int index) {
+    public InstallMessage(BlockPos pos, int slot, int plan) {
         this.pos = pos;
-        this.index = index;
+        this.slot = slot;
+        this.plan = plan;
     }
 
     void encode(PacketBuffer buffer) {
         buffer.writeBlockPos(pos);
-        buffer.writeInt(index);
+        buffer.writeInt(slot);
+        buffer.writeInt(plan);
     }
 
-    static EnchantMessage decode(PacketBuffer buffer) {
-        return new EnchantMessage(buffer.readBlockPos(), buffer.readInt());
+    static InstallMessage decode(PacketBuffer buffer) {
+        return new InstallMessage(buffer.readBlockPos(), buffer.readInt(), buffer.readInt());
     }
 
     void handle(Supplier<NetworkEvent.Context> context) {
         context.get().enqueueWork(() -> {
             ServerPlayerEntity player = context.get().getSender();
             if (player != null && player.isAlive()) {
-                Forging.apply(player, pos, index);
+                Forging.apply(player, pos, slot, plan);
             }
         });
         context.get().setPacketHandled(true);

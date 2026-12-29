@@ -7,6 +7,7 @@ import net.minecraft.item.Item;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.Entity;
 import com.example.bladewound.Network;
+import com.example.bladewound.Plans;
 import com.example.bladewound.BwShieldItem;
 import com.example.bladewound.AttackMessage;
 import com.example.bladewound.WeaponItem;
@@ -47,7 +48,7 @@ public final class ClientEvents {
         if (!event.isAttack() || player == null || !(player.getMainHandItem().getItem() instanceof WeaponItem)) {
             return;
         }
-        double reach = ((WeaponItem) player.getMainHandItem().getItem()).stats.reach;
+        double reach = Plans.reach(player.getMainHandItem());
         Entity target = aimed(player, reach);
         if (target == null && minecraft.hitResult != null
                 && minecraft.hitResult.getType() == RayTraceResult.Type.BLOCK) {
@@ -105,7 +106,7 @@ public final class ClientEvents {
             if (using instanceof BwShieldItem) {
                 Network.sendToServer(new AttackMessage(-1, true));
             } else if (ready(player)) {
-                swing(player, aimed(player, ((WeaponItem) using).stats.reach));
+                swing(player, aimed(player, Plans.reach(player.getUseItem())));
             }
         }
     }

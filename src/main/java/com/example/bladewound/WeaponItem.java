@@ -1,6 +1,12 @@
 package com.example.bladewound;
 
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
 import net.minecraft.client.util.ITooltipFlag;
+import net.minecraft.entity.ai.attributes.Attribute;
+import net.minecraft.entity.ai.attributes.AttributeModifier;
+import net.minecraft.entity.ai.attributes.Attributes;
+import net.minecraft.inventory.EquipmentSlotType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -34,6 +40,20 @@ public final class WeaponItem extends SwordItem {
         return main.getItem() instanceof WeaponItem && ((WeaponItem) main.getItem()).stats.twoHanded;
     }
 
+    /** Damage and speed follow the installed blueprints. */
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlotType slot, ItemStack stack) {
+        if (slot != EquipmentSlotType.MAINHAND) {
+            return ImmutableMultimap.of();
+        }
+        // The player's own damage is 1 and speed is 4.
+        return ImmutableMultimap.of(
+                Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
+                        Plans.damage(stack) - 1.0D, AttributeModifier.Operation.ADDITION),
+                Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Weapon modifier",
+                        Plans.speed(stack) - 4.0D, AttributeModifier.Operation.ADDITION));
+    }
+
     @Override
     public ActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand) {
         ItemStack stack = player.getItemInHand(hand);
@@ -65,14 +85,18 @@ public final class WeaponItem extends SwordItem {
     public void appendHoverText(ItemStack stack, World world, List<ITextComponent> lines, ITooltipFlag flag) {
         lines.add(new TranslationTextComponent("bladewound.kind." + stats.kind.name().toLowerCase(Locale.ROOT))
                 .withStyle(TextFormatting.GOLD));
-        stat(lines, "damage", stats.damage);
-        stat(lines, "speed", stats.speed);
-        stat(lines, "reach", stats.reach);
-        stat(lines, "stamina", stats.stamina);
-        stat(lines, "block", Math.round(stats.block * 100));
+        stat(lines, "damage", round(Plans.damage(stack)));
+        stat(lines, "speed", round(Plans.speed(stack)));
+        stat(lines, "reach", round(Plans.reach(stack)));
+        stat(lines, "stamina", Math.round(Plans.stamina(stack)));
+        stat(lines, "block", Math.round(Plans.block(stack) * 100));
         lines.add(new TranslationTextComponent(stats.twoHanded ? "bladewound.two_handed" : "bladewound.one_handed")
                 .withStyle(TextFormatting.AQUA));
-        Enchants.describe(stack, lines);
+        Plans.describe(stack, lines);
+    }
+
+    private static double round(double value) {
+        return Math.round(value * 100) / 100.0D;
     }
 
     private static void stat(List<ITextComponent> lines, String name, Object value) {

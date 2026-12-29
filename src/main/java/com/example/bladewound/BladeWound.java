@@ -25,7 +25,6 @@ public final class BladeWound {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         Weapons.register(modBus);
         SOUNDS.register(modBus);
-        Enchants.register(modBus);
         Network.register();
         MinecraftForge.EVENT_BUS.register(new Combat());
         DistExecutor.safeRunWhenOn(Dist.CLIENT, () -> ClientSetup::init);

@@ -37,6 +37,9 @@ public final class Weapons {
         for (ShieldKind kind : ShieldKind.values()) {
             ALL.add(ITEMS.register(kind.id, () -> new BwShieldItem(kind, new Item.Properties().tab(GROUP))));
         }
+        for (Blueprint plan : Blueprint.ALL) {
+            ITEMS.register("plan_" + plan.id, () -> new BlueprintItem(plan, new Item.Properties().tab(GROUP)));
+        }
     }
 
     private Weapons() {

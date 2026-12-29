@@ -420,6 +420,8 @@ def boxes(wid, shape, p):
             for y in (end - 6.5, end - 1):
                 box(-h - 1.3, h + 1.3, y - .4, y + .4, .8, 'edge'); box(-.4, .4, y - .4, y + .4, (h + 1.3) * 2, 'edge')
         if p.get('tip'): point(end, top, 1.1)
+    if shape in ('axe', 'glaive') or p.get('single'):   # the cutting edge points the other way
+        out = [(-x1, y0, z0, -x0, y1, z1, mat, rot) for x0, y0, z0, x1, y1, z1, mat, rot in out]
     return out
 
 def element(b):

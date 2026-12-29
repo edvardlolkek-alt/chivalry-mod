@@ -58,9 +58,9 @@ public final class BwShieldItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, World world, List<ITextComponent> lines, ITooltipFlag flag) {
         lines.add(new TranslationTextComponent("bladewound.shield." + kind.id).withStyle(TextFormatting.GOLD));
-        lines.add(new TranslationTextComponent("bladewound.stat.block", Math.round(kind.block * 100))
+        lines.add(new TranslationTextComponent("bladewound.stat.block", Math.round(Plans.block(stack) * 100))
                 .withStyle(TextFormatting.GRAY));
         lines.add(new TranslationTextComponent("bladewound.bash").withStyle(TextFormatting.AQUA));
-        Enchants.describe(stack, lines);
+        Plans.describe(stack, lines);
     }
 }

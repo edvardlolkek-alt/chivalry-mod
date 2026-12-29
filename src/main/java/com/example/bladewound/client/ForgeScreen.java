@@ -1,29 +1,34 @@
 package com.example.bladewound.client;
 
-import com.example.bladewound.EnchantMessage;
-import com.example.bladewound.Enchants;
+import com.example.bladewound.Blueprint;
+import com.example.bladewound.BwShieldItem;
 import com.example.bladewound.Forging;
+import com.example.bladewound.InstallMessage;
 import com.example.bladewound.Network;
+import com.example.bladewound.Plans;
+import com.example.bladewound.WeaponItem;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.button.Button;
-import net.minecraft.enchantment.Enchantment;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.StringTextComponent;
 import net.minecraft.util.text.TranslationTextComponent;
-import net.minecraftforge.fml.RegistryObject;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** A list of the enchantments that fit the held item, with their price. */
+/** Three slots of the held item on top, the fitting blueprints you carry below. */
 public final class ForgeScreen extends Screen {
+    private static final int PER_PAGE = 6;
+
     private final BlockPos pos;
     private final List<Button> offers = new ArrayList<>();
-    private final List<Integer> indexes = new ArrayList<>();
+    private final List<Blueprint> offered = new ArrayList<>();
+    private int page;
+    private int found;
     private String drawn = "";
 
     private ForgeScreen(BlockPos pos) {
@@ -39,76 +44,104 @@ public final class ForgeScreen extends Screen {
         return minecraft.player.getMainHandItem();
     }
 
+    private boolean usable() {
+        return held().getItem() instanceof WeaponItem || held().getItem() instanceof BwShieldItem;
+    }
+
     @Override
     protected void init() {
         offers.clear();
-        indexes.clear();
+        offered.clear();
         ItemStack stack = held();
-        long used = Enchants.ALL.stream()
-                .filter(entry -> Enchants.level(entry, stack) > 0).count();
-        int y = 40;
-        for (int i = 0; i < Enchants.ALL.size(); i++) {
-            RegistryObject<Enchantment> entry = Enchants.ALL.get(i);
-            Enchantment enchantment = entry.get();
-            if (!enchantment.canEnchant(stack)) {
-                continue;
-            }
-            int level = Enchants.level(entry, stack);
-            int index = i;
-            boolean maxed = level >= Enchants.MAX_LEVEL;
-            ITextComponent label = maxed
-                    ? enchantment.getFullname(level).copy().append(" - ")
-                    .append(new TranslationTextComponent("bladewound.forge.max"))
-                    : enchantment.getFullname(level + 1).copy().append("  (")
-                    .append(price(level + 1)).append(")");
-            Button button = addButton(new Button(width / 2 - 140, y, 280, 18, label,
-                    pressed -> Network.sendToServer(new EnchantMessage(pos, index))));
-            button.active = !maxed && Forging.affordable(minecraft.player, level + 1)
-                    && (level > 0 || used < Enchants.PER_ITEM) && !Enchants.clashes(enchantment, stack);
-            offers.add(button);
-            indexes.add(i);
-            y += 20;
-        }
-        if (used > 0) {
-            addButton(new Button(width / 2 - 70, y + 6, 140, 18,
-                    new TranslationTextComponent("bladewound.forge.clear"),
-                    pressed -> Network.sendToServer(new EnchantMessage(pos, -1))));
-        }
         drawn = state();
+        if (!usable()) {
+            found = 0;
+            return;
+        }
+        int left = width / 2 - 140;
+        for (int i = 0; i < Plans.SLOTS; i++) {
+            int slot = i;
+            Blueprint plan = Plans.installed(stack, slot);
+            ITextComponent label = new TranslationTextComponent(Plans.slotKey(stack, slot)).append(": ")
+                    .append(new TranslationTextComponent(plan == null ? "bladewound.forge.empty"
+                            : "bladewound.plan." + plan.id));
+            if (plan != null) {
+                label = label.copy().append("  [").append(new TranslationTextComponent("bladewound.forge.remove"))
+                        .append("]");
+            }
+            Button button = addButton(new Button(left, 36 + i * 20, 280, 18, label,
+                    pressed -> Network.sendToServer(new InstallMessage(pos, slot, -1))));
+            button.active = plan != null;
+            if (plan != null) {
+                offers.add(button);
+                offered.add(plan);
+            }
+        }
+        List<Integer> fitting = new ArrayList<>();
+        for (int i = 0; i < Blueprint.ALL.size(); i++) {
+            Blueprint plan = Blueprint.ALL.get(i);
+            if (Plans.fits(plan, stack) && Forging.carries(minecraft.player, plan)) {
+                fitting.add(i);
+            }
+        }
+        found = fitting.size();
+        page = Math.max(0, Math.min(page, (found - 1) / PER_PAGE));
+        for (int n = page * PER_PAGE; n < Math.min(found, (page + 1) * PER_PAGE); n++) {
+            int index = fitting.get(n);
+            Blueprint plan = Blueprint.ALL.get(index);
+            ITextComponent label = new TranslationTextComponent("bladewound.plan." + plan.id).append("  (")
+                    .append(new TranslationTextComponent(Plans.slotKey(stack, plan.slot))).append(")");
+            Button button = addButton(new Button(left, 112 + (n % PER_PAGE) * 20, 280, 18, label,
+                    pressed -> Network.sendToServer(new InstallMessage(pos, plan.slot, index))));
+            button.active = Plans.installed(stack, plan.slot) != plan && Forging.affordable(minecraft.player);
+            offers.add(button);
+            offered.add(plan);
+        }
+        if (found > PER_PAGE) {
+            addButton(new Button(left - 22, 112, 20, 18, new StringTextComponent("<"), pressed -> turn(-1)));
+            addButton(new Button(left + 282, 112, 20, 18, new StringTextComponent(">"), pressed -> turn(1)));
+        }
     }
 
-    private static ITextComponent price(int level) {
-        return new TranslationTextComponent("bladewound.forge.cost", Forging.levels(level), Forging.amount(level),
-                new TranslationTextComponent(Forging.material(level).getDescriptionId()));
+    private void turn(int by) {
+        page += by;
+        rebuild();
+    }
+
+    private void rebuild() {
+        buttons.clear();
+        children.clear();
+        init();
     }
 
     /** Changes when the server has answered, so the buttons get rebuilt. */
     private String state() {
-        return held().getItem() + " " + held().getTag() + " " + minecraft.player.experienceLevel;
+        return held().getItem() + " " + held().getTag() + " " + Forging.affordable(minecraft.player);
     }
 
     @Override
     public void tick() {
         if (!state().equals(drawn)) {
-            buttons.clear();
-            children.clear();
-            init();
+            rebuild();
         }
     }
 
     @Override
     public void render(MatrixStack matrix, int mouseX, int mouseY, float partialTicks) {
         renderBackground(matrix);
-        drawCenteredString(matrix, font, title, width / 2, 10, 0xFFD040);
-        ITextComponent line = offers.isEmpty() ? new TranslationTextComponent("bladewound.forge.hold")
-                : held().getHoverName().copy().append(new StringTextComponent("  -  "))
-                .append(new TranslationTextComponent("bladewound.forge.limit"));
-        drawCenteredString(matrix, font, line, width / 2, 24, 0xC0C0C0);
+        drawCenteredString(matrix, font, title, width / 2, 8, 0xFFD040);
+        drawCenteredString(matrix, font, usable() ? held().getHoverName()
+                : new TranslationTextComponent("bladewound.forge.hold"), width / 2, 22, 0xFFFFFF);
+        if (usable()) {
+            drawCenteredString(matrix, font, new TranslationTextComponent(
+                    found > 0 ? "bladewound.forge.yours" : "bladewound.forge.none"), width / 2, 99, 0xC0C0C0);
+            drawCenteredString(matrix, font, new TranslationTextComponent("bladewound.forge.cost"),
+                    width / 2, height - 14, 0x909090);
+        }
         super.render(matrix, mouseX, mouseY, partialTicks);
         for (int i = 0; i < offers.size(); i++) {
             if (offers.get(i).isHovered()) {
-                renderTooltip(matrix, new TranslationTextComponent(
-                        "bladewound.ench." + Enchants.ALL.get(indexes.get(i)).getId().getPath()), mouseX, mouseY);
+                renderComponentTooltip(matrix, Plans.effects(offered.get(i)), mouseX, mouseY);
             }
         }
     }
