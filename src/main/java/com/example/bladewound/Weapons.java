@@ -1,5 +1,7 @@
 package com.example.bladewound;
 
+import net.minecraft.block.Block;
+import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
@@ -14,6 +16,9 @@ import java.util.List;
 public final class Weapons {
     private static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, BladeWound.MOD_ID);
+    private static final DeferredRegister<Block> BLOCKS =
+            DeferredRegister.create(ForgeRegistries.BLOCKS, BladeWound.MOD_ID);
+    /** Weapons and shields: everything with a blocking pose. */
     public static final List<RegistryObject<Item>> ALL = new ArrayList<>();
 
     public static final ItemGroup GROUP = new ItemGroup(BladeWound.MOD_ID) {
@@ -23,15 +28,22 @@ public final class Weapons {
         }
     };
 
+    public static final RegistryObject<Block> FORGE = BLOCKS.register("warrior_forge", ForgeBlock::new);
+
     static {
+        ITEMS.register("warrior_forge", () -> new BlockItem(FORGE.get(), new Item.Properties().tab(GROUP)));
         WeaponTable.ALL.forEach((id, stats) -> ALL.add(ITEMS.register(id,
                 () -> new WeaponItem(stats, new Item.Properties().tab(GROUP)))));
+        for (ShieldKind kind : ShieldKind.values()) {
+            ALL.add(ITEMS.register(kind.id, () -> new BwShieldItem(kind, new Item.Properties().tab(GROUP))));
+        }
     }
 
     private Weapons() {
     }
 
     public static void register(IEventBus modBus) {
+        BLOCKS.register(modBus);
         ITEMS.register(modBus);
     }
 }

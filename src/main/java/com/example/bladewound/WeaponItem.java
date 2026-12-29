@@ -1,6 +1,7 @@
 package com.example.bladewound;
 
 import net.minecraft.client.util.ITooltipFlag;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemTier;
@@ -18,21 +19,28 @@ import net.minecraftforge.fml.common.thread.EffectiveSide;
 import java.util.List;
 import java.util.Locale;
 
-/** A vanilla sword with its own numbers; real swords can also block. */
+/** A vanilla sword with its own numbers. Every weapon can block. */
 public final class WeaponItem extends SwordItem {
     public final WeaponTable.Stats stats;
 
     public WeaponItem(WeaponTable.Stats stats, Properties properties) {
         // Damage = 1 (hand) + 2 (iron) + bonus. Speed = 4 (hand) + modifier.
-        super(ItemTier.IRON, Math.round(stats.damage) - 3, stats.attacksPerSecond - 4.0F, properties);
+        super(ItemTier.IRON, stats.damage - 3, stats.speed - 4.0F, properties);
         this.stats = stats;
+    }
+
+    public static boolean holdsTwoHanded(LivingEntity entity) {
+        ItemStack main = entity.getMainHandItem();
+        return main.getItem() instanceof WeaponItem && ((WeaponItem) main.getItem()).stats.twoHanded;
     }
 
     @Override
     public ActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        // A real shield in the other hand takes priority.
-        if (!stats.blocks || hand != Hand.MAIN_HAND || player.getOffhandItem().getItem() == Items.SHIELD) {
+        // A shield in the other hand takes priority.
+        boolean shield = player.getOffhandItem().getItem() instanceof BwShieldItem
+                || player.getOffhandItem().getItem() == Items.SHIELD;
+        if (hand != Hand.MAIN_HAND || shield && !stats.twoHanded) {
             return ActionResult.pass(stack);
         }
         player.startUsingItem(hand);
@@ -41,24 +49,40 @@ public final class WeaponItem extends SwordItem {
 
     /**
      * The client is told this is a block, which gives the vanilla blocking arm pose. The server is not:
-     * vanilla would then stop all damage, and a sword must only stop part of it.
+     * vanilla would then stop all damage, and a weapon must only stop part of it.
      */
     @Override
     public UseAction getUseAnimation(ItemStack stack) {
-        return stats.blocks && EffectiveSide.get().isClient() ? UseAction.BLOCK : UseAction.NONE;
+        return EffectiveSide.get().isClient() ? UseAction.BLOCK : UseAction.NONE;
     }
 
     @Override
     public int getUseDuration(ItemStack stack) {
-        return stats.blocks ? 72000 : 0;
+        return 72000;
+    }
+
+    /** Vanilla's attribute lines are hidden: our own say the same and more. */
+    @Override
+    public int getDefaultTooltipHideFlags(ItemStack stack) {
+        return ItemStack.TooltipDisplayFlags.MODIFIERS.getMask();
     }
 
     @Override
     public void appendHoverText(ItemStack stack, World world, List<ITextComponent> lines, ITooltipFlag flag) {
         lines.add(new TranslationTextComponent("bladewound.kind." + stats.kind.name().toLowerCase(Locale.ROOT))
                 .withStyle(TextFormatting.GOLD));
-        if (stats.blocks) {
-            lines.add(new TranslationTextComponent("bladewound.block").withStyle(TextFormatting.AQUA));
-        }
+        stat(lines, "damage", stats.damage);
+        stat(lines, "speed", stats.speed);
+        stat(lines, "reach", stats.reach);
+        stat(lines, "stamina", stats.stamina);
+        stat(lines, "block", Math.round(stats.block * 100));
+        lines.add(new TranslationTextComponent(stats.twoHanded ? "bladewound.two_handed" : "bladewound.one_handed")
+                .withStyle(TextFormatting.AQUA));
+        Enchants.describe(stack, lines);
+    }
+
+    private static void stat(List<ITextComponent> lines, String name, Object value) {
+        lines.add(new TranslationTextComponent("bladewound.stat." + name, String.valueOf(value))
+                .withStyle(TextFormatting.GRAY));
     }
 }

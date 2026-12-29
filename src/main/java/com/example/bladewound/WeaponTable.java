@@ -7,64 +7,72 @@ import java.util.Map;
 public final class WeaponTable {
     public static final class Stats {
         public final Kind kind;
-        public final float damage;
-        public final float attacksPerSecond;
-        public final boolean blocks;
+        public final int damage;
+        public final float speed;
+        public final double reach;
+        public final int stamina;
+        public final boolean twoHanded;
+        /** Share of a hit this weapon stops when blocking. */
+        public final float block;
 
-        private Stats(Kind kind, float damage, float attacksPerSecond, boolean blocks) {
+        private Stats(Kind kind, int damage, float speed, double reach, int stamina, boolean twoHanded, float block) {
             this.kind = kind;
             this.damage = damage;
-            this.attacksPerSecond = attacksPerSecond;
-            this.blocks = blocks;
+            this.speed = speed;
+            this.reach = reach;
+            this.stamina = stamina;
+            this.twoHanded = twoHanded;
+            this.block = block;
         }
     }
 
     public static final Map<String, Stats> ALL = new LinkedHashMap<>();
 
     static {
-        add("longsword", Kind.CUT, 8.0F, 1.4F, true);
-        add("greatsword", Kind.CUT, 10.0F, 1.0F, true);
-        add("messer", Kind.CUT, 9.0F, 1.2F, true);
-        add("highland_sword", Kind.CUT, 12.0F, 0.7F, true);
-        add("dane_axe", Kind.CHOP, 9.0F, 1.3F, false);
-        add("battle_axe", Kind.CHOP, 11.0F, 1.0F, false);
-        add("war_axe", Kind.CHOP, 10.0F, 1.0F, false);
-        add("executioners_axe", Kind.CHOP, 11.0F, 0.9F, false);
-        add("halberd", Kind.CHOP, 9.5F, 1.0F, false);
-        add("glaive", Kind.CUT, 7.5F, 1.4F, false);
-        add("poleaxe", Kind.CHOP, 9.0F, 1.1F, false);
-        add("polehammer", Kind.BLUNT, 9.0F, 1.0F, false);
-        add("spear", Kind.CUT, 7.5F, 1.1F, false);
-        add("goedendag", Kind.BLUNT, 8.5F, 1.0F, false);
-        add("maul", Kind.BLUNT, 14.0F, 0.75F, false);
-        add("heavy_mace", Kind.BLUNT, 9.0F, 1.2F, false);
-        add("two_handed_hammer", Kind.BLUNT, 9.5F, 1.1F, false);
-        add("war_club", Kind.BLUNT, 6.5F, 1.7F, false);
-        add("quarterstaff", Kind.BLUNT, 6.5F, 1.6F, false);
-        add("sledgehammer", Kind.BLUNT, 7.0F, 1.3F, false);
-        add("shovel", Kind.BLUNT, 7.0F, 1.3F, false);
-        add("arming_sword", Kind.CUT, 7.0F, 1.6F, true);
-        add("short_sword", Kind.CUT, 5.5F, 2.0F, true);
-        add("falchion", Kind.CUT, 7.5F, 1.5F, true);
-        add("cavalry_sword", Kind.CUT, 7.5F, 1.5F, true);
-        add("rapier", Kind.CUT, 5.5F, 2.0F, true);
-        add("dagger", Kind.CUT, 4.5F, 2.3F, false);
-        add("knife", Kind.CUT, 4.5F, 2.4F, false);
-        add("katar", Kind.CUT, 4.5F, 2.5F, false);
-        add("hand_axe", Kind.CHOP, 8.0F, 1.4F, false);
-        add("hatchet", Kind.CHOP, 4.5F, 2.4F, false);
-        add("war_pick", Kind.CHOP, 6.5F, 1.4F, false);
-        add("mace", Kind.BLUNT, 6.5F, 1.6F, false);
-        add("morning_star", Kind.BLUNT, 6.5F, 1.6F, false);
-        add("warhammer", Kind.BLUNT, 7.0F, 1.5F, false);
-        add("cudgel", Kind.BLUNT, 5.0F, 2.1F, false);
-        add("short_spear", Kind.CUT, 6.5F, 1.4F, false);
+        add("longsword", Kind.CUT, 8, 1.35F, 3.5D, 13, true, 0.7F);
+        add("greatsword", Kind.CUT, 11, 0.95F, 3.8D, 18, true, 0.7F);
+        add("messer", Kind.CUT, 9, 1.2F, 3.4D, 14, true, 0.7F);
+        add("highland_sword", Kind.CUT, 13, 0.75F, 4.1D, 22, true, 0.7F);
+        add("dane_axe", Kind.CHOP, 9, 1.2F, 3.5D, 15, true, 0.7F);
+        add("battle_axe", Kind.CHOP, 11, 1.0F, 3.2D, 18, true, 0.7F);
+        add("war_axe", Kind.CHOP, 10, 1.1F, 3.4D, 16, true, 0.7F);
+        add("executioners_axe", Kind.CHOP, 13, 0.8F, 3.6D, 22, true, 0.7F);
+        add("halberd", Kind.CHOP, 10, 0.95F, 4.2D, 18, true, 0.7F);
+        add("glaive", Kind.CUT, 8, 1.2F, 4.0D, 14, true, 0.7F);
+        add("poleaxe", Kind.CHOP, 9, 1.1F, 3.7D, 15, true, 0.7F);
+        add("polehammer", Kind.BLUNT, 9, 1.05F, 3.8D, 16, true, 0.7F);
+        add("spear", Kind.CUT, 7, 1.2F, 4.5D, 13, true, 0.7F);
+        add("goedendag", Kind.BLUNT, 9, 1.1F, 3.6D, 15, true, 0.7F);
+        add("maul", Kind.BLUNT, 15, 0.65F, 3.2D, 26, true, 0.7F);
+        add("heavy_mace", Kind.BLUNT, 10, 1.05F, 3.3D, 17, true, 0.7F);
+        add("two_handed_hammer", Kind.BLUNT, 11, 0.95F, 3.4D, 18, true, 0.7F);
+        add("war_club", Kind.BLUNT, 8, 1.3F, 3.5D, 13, true, 0.7F);
+        add("quarterstaff", Kind.BLUNT, 6, 1.7F, 3.6D, 9, true, 0.7F);
+        add("sledgehammer", Kind.BLUNT, 12, 0.75F, 3.0D, 22, true, 0.7F);
+        add("shovel", Kind.BLUNT, 6, 1.4F, 3.0D, 10, true, 0.7F);
+        add("arming_sword", Kind.CUT, 6, 1.6F, 3.0D, 10, false, 0.55F);
+        add("short_sword", Kind.CUT, 5, 1.8F, 2.8D, 8, false, 0.55F);
+        add("falchion", Kind.CUT, 7, 1.35F, 3.0D, 12, false, 0.55F);
+        add("cavalry_sword", Kind.CUT, 6, 1.5F, 3.3D, 11, false, 0.55F);
+        add("rapier", Kind.CUT, 5, 1.8F, 3.4D, 9, false, 0.55F);
+        add("dagger", Kind.CUT, 4, 2.2F, 2.6D, 6, false, 0.35F);
+        add("knife", Kind.CUT, 4, 2.4F, 2.4D, 6, false, 0.35F);
+        add("katar", Kind.CUT, 5, 2.0F, 2.5D, 8, false, 0.35F);
+        add("hand_axe", Kind.CHOP, 7, 1.3F, 2.9D, 12, false, 0.45F);
+        add("hatchet", Kind.CHOP, 5, 1.8F, 2.7D, 8, false, 0.45F);
+        add("war_pick", Kind.CHOP, 7, 1.2F, 2.9D, 12, false, 0.45F);
+        add("mace", Kind.BLUNT, 7, 1.25F, 2.9D, 12, false, 0.45F);
+        add("morning_star", Kind.BLUNT, 8, 1.1F, 2.9D, 14, false, 0.45F);
+        add("warhammer", Kind.BLUNT, 7, 1.25F, 2.8D, 13, false, 0.45F);
+        add("cudgel", Kind.BLUNT, 5, 1.8F, 2.7D, 8, false, 0.45F);
+        add("short_spear", Kind.CUT, 5, 1.5F, 4.0D, 11, false, 0.45F);
     }
 
     private WeaponTable() {
     }
 
-    private static void add(String id, Kind kind, float damage, float speed, boolean blocks) {
-        ALL.put(id, new Stats(kind, damage, speed, blocks));
+    private static void add(String id, Kind kind, int damage, float speed, double reach, int stamina,
+                            boolean twoHanded, float block) {
+        ALL.put(id, new Stats(kind, damage, speed, reach, stamina, twoHanded, block));
     }
 }

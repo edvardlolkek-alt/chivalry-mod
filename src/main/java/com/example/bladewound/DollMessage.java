@@ -14,26 +14,29 @@ public final class DollMessage {
 
     private final byte[] health;
     private final int flags;
+    private final int stamina;
 
-    public DollMessage(byte[] health, int flags) {
+    public DollMessage(byte[] health, int flags, int stamina) {
         this.health = health;
         this.flags = flags;
+        this.stamina = stamina;
     }
 
     void encode(PacketBuffer buffer) {
         buffer.writeBytes(health);
         buffer.writeInt(flags);
+        buffer.writeInt(stamina);
     }
 
     static DollMessage decode(PacketBuffer buffer) {
         byte[] health = new byte[Body.PARTS];
         buffer.readBytes(health);
-        return new DollMessage(health, buffer.readInt());
+        return new DollMessage(health, buffer.readInt(), buffer.readInt());
     }
 
     void handle(Supplier<NetworkEvent.Context> context) {
         context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> ClientState.update(health, flags)));
+                () -> () -> ClientState.update(health, flags, stamina)));
         context.get().setPacketHandled(true);
     }
 }

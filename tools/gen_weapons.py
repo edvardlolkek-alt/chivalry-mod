@@ -47,47 +47,22 @@ w('cudgel','Cudgel','Дубинка','BLUNT',1,'n',2.4,0.65,4,0.8,1.0,'club',hea
 w('short_spear','One-Handed Spear','Одноручное копьё','CUT',1,'b',3.8,0.95,6,1.35,0.7,'spear',short=True)
 
 
-# reach (blocks), attacks per second, damage (HP), windup slash/stab/overhead (Chivalry 2, seconds),
-# max targets, armour ignored, knockback, traits
+# damage, attacks per second, reach (blocks), stamina per swing.
+# Rules of thumb: damage x speed is about 9 one-handed and 10 two-handed; long reach costs some of it.
 STATS = {
- 'longsword':(3.6,1.4,8.0,.225,.275,.200,3,0,0,()),
- 'greatsword':(4.2,1.0,10.0,.325,.350,.325,4,0,.5,()),
- 'messer':(3.7,1.2,9.0,.325,.300,.325,5,0,0,()),
- 'highland_sword':(4.4,0.7,12.0,.425,.400,.475,8,0,0,('SLOW_HOLDER',)),
- 'dane_axe':(3.4,1.3,9.0,.275,.300,.250,9,0,0,()),
- 'battle_axe':(3.1,1.0,11.0,.326,.350,.350,9,0,0,()),
- 'war_axe':(3.5,1.0,10.0,.326,.350,.325,9,.30,0,()),
- 'executioners_axe':(3.9,0.9,11.0,.326,.350,.325,12,0,0,()),
- 'halberd':(4.6,1.0,9.5,.350,.400,.350,9,0,0,()),
- 'glaive':(4.5,1.4,7.5,.200,.400,.200,6,0,0,()),
- 'poleaxe':(3.9,1.1,9.0,.300,.300,.325,4,.25,0,()),
- 'polehammer':(4.1,1.0,9.0,.300,.300,.350,1,.40,0,()),
- 'spear':(5.0,1.1,7.5,.350,.350,.250,1,0,0,('STAB_ONLY',)),
- 'goedendag':(3.8,1.0,8.5,.325,.300,.350,1,.35,0,('PIERCE_ON_STAB',)),
- 'maul':(3.0,0.75,14.0,.375,.350,.450,1,.60,0,()),
- 'heavy_mace':(3.2,1.2,9.0,.250,.300,.300,1,0,0,('CRUSH_BLOCK',)),
- 'two_handed_hammer':(3.3,1.1,9.5,.275,.300,.325,1,.50,0,()),
- 'war_club':(3.6,1.7,6.5,.200,.300,.200,1,0,0,()),
- 'quarterstaff':(3.8,1.6,6.5,.250,.275,.250,1,0,.6,()),
- 'sledgehammer':(2.9,1.3,7.0,.275,.300,.275,1,0,0,('BREAKS_BLOCKS',)),
- 'shovel':(2.9,1.3,7.0,.225,.250,.225,1,0,0,('DIGS',)),
- 'arming_sword':(3.0,1.6,7.0,.200,.225,.200,3,0,0,()),
- 'short_sword':(2.5,2.0,5.5,.175,.225,.175,3,0,0,()),
- 'falchion':(2.9,1.5,7.5,.225,.250,.225,3,0,0,()),
- 'cavalry_sword':(3.3,1.5,7.5,.250,.250,.250,3,0,0,('MOUNTED',)),
- 'rapier':(3.2,2.0,5.5,.200,.225,.200,1,0,0,()),
- 'dagger':(2.1,2.3,4.5,.175,.200,.175,3,0,0,('BACKSTAB',)),
- 'knife':(2.0,2.4,4.5,.150,.175,.150,3,0,0,()),
- 'katar':(2.0,2.5,4.5,.175,.175,.175,3,0,0,('THROUGH_BLOCK',)),
- 'hand_axe':(2.7,1.4,8.0,.225,.250,.225,9,0,0,()),
- 'hatchet':(2.0,2.4,4.5,.200,.225,.200,9,0,0,()),
- 'war_pick':(2.4,1.4,6.5,.225,.250,.225,9,.35,0,('MINES',)),
- 'mace':(2.6,1.6,6.5,.200,.250,.225,1,.45,0,()),
- 'morning_star':(2.6,1.6,6.5,.200,.250,.225,1,.45,0,()),
- 'warhammer':(2.5,1.5,7.0,.225,.250,.225,1,.55,0,()),
- 'cudgel':(2.3,2.1,5.0,.175,.225,.175,1,0,0,('STUN',)),
- 'short_spear':(4.5,1.4,6.5,.250,.240,.250,1,0,0,()),
+ 'knife':(4,2.4,2.4,6), 'dagger':(4,2.2,2.6,6), 'katar':(5,2.0,2.5,8), 'cudgel':(5,1.8,2.7,8),
+ 'hatchet':(5,1.8,2.7,8), 'short_sword':(5,1.8,2.8,8), 'arming_sword':(6,1.6,3.0,10), 'falchion':(7,1.35,3.0,12),
+ 'cavalry_sword':(6,1.5,3.3,11), 'rapier':(5,1.8,3.4,9), 'hand_axe':(7,1.3,2.9,12), 'war_pick':(7,1.2,2.9,12),
+ 'mace':(7,1.25,2.9,12), 'morning_star':(8,1.1,2.9,14), 'warhammer':(7,1.25,2.8,13), 'short_spear':(5,1.5,4.0,11),
+ 'longsword':(8,1.35,3.5,13), 'messer':(9,1.2,3.4,14), 'greatsword':(11,0.95,3.8,18),
+ 'highland_sword':(13,0.75,4.1,22), 'dane_axe':(9,1.2,3.5,15), 'battle_axe':(11,1.0,3.2,18),
+ 'war_axe':(10,1.1,3.4,16), 'executioners_axe':(13,0.8,3.6,22), 'halberd':(10,0.95,4.2,18),
+ 'glaive':(8,1.2,4.0,14), 'poleaxe':(9,1.1,3.7,15), 'polehammer':(9,1.05,3.8,16), 'spear':(7,1.2,4.5,13),
+ 'goedendag':(9,1.1,3.6,15), 'maul':(15,0.65,3.2,26), 'heavy_mace':(10,1.05,3.3,17),
+ 'two_handed_hammer':(11,0.95,3.4,18), 'war_club':(8,1.3,3.5,13), 'quarterstaff':(6,1.7,3.6,9),
+ 'sledgehammer':(12,0.75,3.0,22), 'shovel':(6,1.4,3.0,10),
 }
+TINY = {'knife', 'dagger', 'katar'}
 
 STEEL=(196,201,210); LIGHT=(236,240,246); DARK=(112,118,130); WOOD=(132,92,52); WOODD=(96,64,36); GOLD=(200,164,74); LEATHER=(84,52,36)
 
@@ -504,7 +479,7 @@ def model(wid, shape, p, mats, blocking=False):
     out = {"loader": "forge:separate-perspective", "gui_light": "front",
            "textures": {"particle": "bladewound:item/m_steel"},
            "base": base, "perspectives": {"gui": icon, "fixed": icon}}
-    if wid in SWORDS and not blocking:
+    if not blocking:
         out["overrides"] = [{"predicate": {"bladewound:blocking": 1}, "model": f"bladewound:item/{wid}_blocking"}]
     return out
 
@@ -514,18 +489,19 @@ names = {'ru_ru': {}, 'en_us': {}}
 for wid, en, ru, kind, hands, size, reach, speed, dmg, stab, over, shape, p in W:
     texture(shape, p).save(f'{A}/textures/item/{wid}.png')
     json.dump(model(wid, shape, p, mats), open(f'{A}/models/item/{wid}.json', 'w'))
-    if wid in SWORDS:
+    if True:
         json.dump(model(wid, shape, p, mats, True), open(f'{A}/models/item/{wid}_blocking.json', 'w'))
-    st = STATS[wid]
-    rows.append(f'        add("{wid}", Kind.{kind}, {st[2]}F, {st[1]}F, {"true" if wid in SWORDS else "false"});')
+    dm, aps, reach, stamina = STATS[wid]
+    block = .7 if hands == 2 else .35 if wid in TINY else .55 if wid in SWORDS else .45
+    rows.append(f'        add("{wid}", Kind.{kind}, {dm}, {aps}F, {reach}D, {stamina}, {"true" if hands == 2 else "false"}, {block}F);')
     names['en_us']['item.bladewound.' + wid] = en
     names['ru_ru']['item.bladewound.' + wid] = ru
 
 extra = {
  'en_us': ['Blade & Wound weapons', 'Cutting: may cause bleeding', 'Chopping: may break armour', 'Blunt: may break bones',
-           'Right click: block 70% of the damage', 'COUNTER +2', 'Ready', '%s was bled dry'],
+           'Right click: block', 'COUNTER +2', 'Ready', '%s was bled dry'],
  'ru_ru': ['Оружие Blade & Wound', 'Режущее: может вызвать кровотечение', 'Рубящее: может расколоть броню',
-           'Дробящее: может сломать кости', 'ПКМ: блок, гасит 70% урона', 'КОНТРАТАКА +2', 'Готов', '%s истёк кровью']}
+           'Дробящее: может сломать кости', 'ПКМ: блок', 'КОНТРАТАКА +2', 'Готов', '%s истёк кровью']}
 keys = ['itemGroup.bladewound', 'bladewound.kind.cut', 'bladewound.kind.chop', 'bladewound.kind.blunt',
         'bladewound.block', 'bladewound.counter', 'bladewound.ready', 'death.attack.bladewound.bleed']
 for lang, table in names.items():
@@ -541,15 +517,22 @@ import java.util.Map;
 public final class WeaponTable {
     public static final class Stats {
         public final Kind kind;
-        public final float damage;
-        public final float attacksPerSecond;
-        public final boolean blocks;
+        public final int damage;
+        public final float speed;
+        public final double reach;
+        public final int stamina;
+        public final boolean twoHanded;
+        /** Share of a hit this weapon stops when blocking. */
+        public final float block;
 
-        private Stats(Kind kind, float damage, float attacksPerSecond, boolean blocks) {
+        private Stats(Kind kind, int damage, float speed, double reach, int stamina, boolean twoHanded, float block) {
             this.kind = kind;
             this.damage = damage;
-            this.attacksPerSecond = attacksPerSecond;
-            this.blocks = blocks;
+            this.speed = speed;
+            this.reach = reach;
+            this.stamina = stamina;
+            this.twoHanded = twoHanded;
+            this.block = block;
         }
     }
 
@@ -562,9 +545,12 @@ public final class WeaponTable {
     private WeaponTable() {
     }
 
-    private static void add(String id, Kind kind, float damage, float speed, boolean blocks) {
-        ALL.put(id, new Stats(kind, damage, speed, blocks));
+    private static void add(String id, Kind kind, int damage, float speed, double reach, int stamina,
+                            boolean twoHanded, float block) {
+        ALL.put(id, new Stats(kind, damage, speed, reach, stamina, twoHanded, block));
     }
 }
 """)
 print(len(W), 'weapons')
+
+exec(open('tools/gen_extra.py').read())

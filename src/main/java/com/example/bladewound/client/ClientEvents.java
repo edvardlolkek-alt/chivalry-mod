@@ -1,6 +1,14 @@
 package com.example.bladewound.client;
 
 import com.example.bladewound.DollMessage;
+import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.item.Item;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.Entity;
+import com.example.bladewound.Network;
+import com.example.bladewound.BwShieldItem;
+import com.example.bladewound.AttackMessage;
 import com.example.bladewound.WeaponItem;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.Minecraft;
@@ -8,13 +16,14 @@ import net.minecraft.client.entity.player.ClientPlayerEntity;
 import net.minecraft.client.gui.AbstractGui;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.Hand;
-import net.minecraft.util.math.EntityRayTraceResult;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+
+import java.util.Optional;
 
 /** Cooldown gate, hitting while blocking, the cooldown line and the health doll. */
 public final class ClientEvents {
@@ -23,39 +32,77 @@ public final class ClientEvents {
         return player.getAttackStrengthScale(0.0F) >= 0.95F;
     }
 
-    /** No swinging before the weapon has recovered. Mining blocks stays as usual. */
+    /**
+     * Our weapons have their own reach, so their swings go through our own message. No swinging
+     * before the weapon has recovered. Mining blocks stays as usual.
+     */
     @SubscribeEvent
     public void onClick(InputEvent.ClickInputEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientPlayerEntity player = minecraft.player;
-        if (event.isAttack() && player != null && player.getMainHandItem().getItem() instanceof WeaponItem
-                && !ready(player) && (minecraft.hitResult == null
-                || minecraft.hitResult.getType() != RayTraceResult.Type.BLOCK)) {
-            event.setCanceled(true);
-            event.setSwingHand(false);
+        if (!event.isAttack() || player == null || !(player.getMainHandItem().getItem() instanceof WeaponItem)) {
+            return;
+        }
+        double reach = ((WeaponItem) player.getMainHandItem().getItem()).stats.reach;
+        Entity target = aimed(player, reach);
+        if (target == null && minecraft.hitResult != null
+                && minecraft.hitResult.getType() == RayTraceResult.Type.BLOCK) {
+            return;
+        }
+        event.setCanceled(true);
+        event.setSwingHand(false);
+        if (ready(player)) {
+            swing(player, target);
         }
     }
 
-    /** Block hit: vanilla ignores the attack button while an item is in use. */
+    private static void swing(ClientPlayerEntity player, Entity target) {
+        Network.sendToServer(new AttackMessage(target == null ? -1 : target.getId(), false));
+        player.swing(Hand.MAIN_HAND);
+        player.resetAttackStrengthTicker();
+    }
+
+    /** The nearest living thing on the crosshair within reach and not behind a block. */
+    private static Entity aimed(ClientPlayerEntity player, double reach) {
+        Vector3d eye = player.getEyePosition(1.0F);
+        Vector3d end = eye.add(player.getViewVector(1.0F).scale(reach));
+        RayTraceResult block = player.pick(reach, 1.0F, false);
+        double best = block.getType() == RayTraceResult.Type.BLOCK
+                ? block.getLocation().distanceToSqr(eye) : reach * reach;
+        Entity found = null;
+        for (LivingEntity entity : player.level.getEntitiesOfClass(LivingEntity.class,
+                player.getBoundingBox().inflate(reach + 1.0D),
+                other -> other != player && other.isAlive() && other.isPickable() && !other.isSpectator())) {
+            AxisAlignedBB box = entity.getBoundingBox().inflate(entity.getPickRadius());
+            Optional<Vector3d> hit = box.clip(eye, end);
+            double distance = box.contains(eye) ? 0 : hit.map(eye::distanceToSqr).orElse(Double.MAX_VALUE);
+            if (distance <= best) {
+                best = distance;
+                found = entity;
+            }
+        }
+        return found;
+    }
+
+    /** Attack while blocking: a weapon hits (block hit), a shield bashes. Vanilla ignores the button here. */
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientPlayerEntity player = minecraft.player;
-        if (event.phase != TickEvent.Phase.START || player == null || minecraft.gameMode == null
-                || minecraft.screen != null || !player.isUsingItem()
-                || !(player.getUseItem().getItem() instanceof WeaponItem)) {
+        if (event.phase != TickEvent.Phase.START || player == null || minecraft.screen != null
+                || !player.isUsingItem()) {
+            return;
+        }
+        Item using = player.getUseItem().getItem();
+        if (!(using instanceof WeaponItem || using instanceof BwShieldItem)) {
             return;
         }
         while (minecraft.options.keyAttack.consumeClick()) {
-            if (!ready(player)) {
-                continue;
+            if (using instanceof BwShieldItem) {
+                Network.sendToServer(new AttackMessage(-1, true));
+            } else if (ready(player)) {
+                swing(player, aimed(player, ((WeaponItem) using).stats.reach));
             }
-            if (minecraft.hitResult instanceof EntityRayTraceResult) {
-                minecraft.gameMode.attack(player, ((EntityRayTraceResult) minecraft.hitResult).getEntity());
-            } else {
-                player.resetAttackStrengthTicker();
-            }
-            player.swing(Hand.MAIN_HAND);
         }
     }
 
@@ -80,6 +127,7 @@ public final class ClientEvents {
         if (player.getMainHandItem().getItem() instanceof WeaponItem) {
             cooldown(minecraft, matrix, width - 96, height - 14, player.getAttackStrengthScale(0.0F));
         }
+        stamina(minecraft, matrix, width - 96, height - 36);
     }
 
     private void cooldown(Minecraft minecraft, MatrixStack matrix, int x, int y, float charge) {
@@ -90,6 +138,15 @@ public final class ClientEvents {
         String text = counter ? I18n.get("bladewound.counter")
                 : charge >= 0.95F ? I18n.get("bladewound.ready") : Math.round(charge * 100) + "%";
         minecraft.font.drawShadow(matrix, text, x + 88 - minecraft.font.width(text), y - 12, colour);
+    }
+
+    private void stamina(Minecraft minecraft, MatrixStack matrix, int x, int y) {
+        int value = ClientState.stamina;
+        int colour = value < 25 ? 0xFFFF5040 : 0xFF50C8FF;
+        AbstractGui.fill(matrix, x - 2, y - 2, x + 90, y + 7, 0x90000000);
+        AbstractGui.fill(matrix, x, y, x + Math.round(88 * value / 100.0F), y + 5, colour);
+        String text = I18n.get("bladewound.stamina") + " " + value;
+        minecraft.font.drawShadow(matrix, text, x - 8 - minecraft.font.width(text), y - 2, colour);
     }
 
     /** The doll faces away, like the player: its left is on the left. */
