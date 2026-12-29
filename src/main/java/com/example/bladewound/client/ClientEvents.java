@@ -17,12 +17,16 @@ import net.minecraft.client.gui.AbstractGui;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
+import java.util.List;
 import java.util.Optional;
 
 /** Cooldown gate, hitting while blocking, the cooldown line and the health doll. */
@@ -102,6 +106,25 @@ public final class ClientEvents {
                 Network.sendToServer(new AttackMessage(-1, true));
             } else if (ready(player)) {
                 swing(player, aimed(player, ((WeaponItem) using).stats.reach));
+            }
+        }
+    }
+
+    /** Vanilla's "in main hand" block repeats our own stat lines, so it is removed. */
+    @SubscribeEvent
+    public void onTooltip(ItemTooltipEvent event) {
+        if (!(event.getItemStack().getItem() instanceof WeaponItem)) {
+            return;
+        }
+        List<ITextComponent> lines = event.getToolTip();
+        for (int i = 1; i < lines.size(); i++) {
+            if (lines.get(i) instanceof TranslationTextComponent
+                    && ((TranslationTextComponent) lines.get(i)).getKey().equals("item.modifiers.mainhand")) {
+                // The blank line, the header, damage and speed.
+                for (int n = 0; n < 4 && i - 1 < lines.size(); n++) {
+                    lines.remove(i - 1);
+                }
+                return;
             }
         }
     }

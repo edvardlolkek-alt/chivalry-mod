@@ -61,12 +61,6 @@ public final class WeaponItem extends SwordItem {
         return 72000;
     }
 
-    /** Vanilla's attribute lines are hidden: our own say the same and more. */
-    @Override
-    public int getDefaultTooltipHideFlags(ItemStack stack) {
-        return ItemStack.TooltipDisplayFlags.MODIFIERS.getMask();
-    }
-
     @Override
     public void appendHoverText(ItemStack stack, World world, List<ITextComponent> lines, ITooltipFlag flag) {
         lines.add(new TranslationTextComponent("bladewound.kind." + stats.kind.name().toLowerCase(Locale.ROOT))
