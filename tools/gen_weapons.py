@@ -63,6 +63,8 @@ STATS = {
  'sledgehammer':(12,0.75,3.0,22), 'shovel':(6,1.4,3.0,10),
 }
 TINY = {'knife', 'dagger', 'katar'}
+# light one-handed weapons that can be held in both hands at once
+PAIRED = {'knife', 'dagger', 'katar', 'short_sword', 'hatchet', 'hand_axe', 'cudgel'}
 
 STEEL=(196,201,210); LIGHT=(236,240,246); DARK=(112,118,130); WOOD=(132,92,52); WOODD=(96,64,36); GOLD=(200,164,74); LEATHER=(84,52,36)
 
@@ -495,7 +497,7 @@ for wid, en, ru, kind, hands, size, reach, speed, dmg, stab, over, shape, p in W
         json.dump(model(wid, shape, p, mats, True), open(f'{A}/models/item/{wid}_blocking.json', 'w'))
     dm, aps, reach, stamina = STATS[wid]
     block = .7 if hands == 2 else .35 if wid in TINY else .55 if wid in SWORDS else .45
-    rows.append(f'        add("{wid}", Kind.{kind}, {dm}, {aps}F, {reach}D, {stamina}, {"true" if hands == 2 else "false"}, {block}F);')
+    rows.append(f'        add("{wid}", Kind.{kind}, {dm}, {aps}F, {reach}D, {stamina}, {"true" if hands == 2 else "false"}, {block}F, {"true" if wid in PAIRED else "false"});')
     names['en_us']['item.bladewound.' + wid] = en
     names['ru_ru']['item.bladewound.' + wid] = ru
 
@@ -526,8 +528,11 @@ public final class WeaponTable {
         public final boolean twoHanded;
         /** Share of a hit this weapon stops when blocking. */
         public final float block;
+        /** Can be held in both hands. */
+        public final boolean paired;
 
-        private Stats(Kind kind, int damage, float speed, double reach, int stamina, boolean twoHanded, float block) {
+        private Stats(Kind kind, int damage, float speed, double reach, int stamina, boolean twoHanded, float block,
+                      boolean paired) {
             this.kind = kind;
             this.damage = damage;
             this.speed = speed;
@@ -535,6 +540,7 @@ public final class WeaponTable {
             this.stamina = stamina;
             this.twoHanded = twoHanded;
             this.block = block;
+            this.paired = paired;
         }
     }
 
@@ -548,11 +554,13 @@ public final class WeaponTable {
     }
 
     private static void add(String id, Kind kind, int damage, float speed, double reach, int stamina,
-                            boolean twoHanded, float block) {
-        ALL.put(id, new Stats(kind, damage, speed, reach, stamina, twoHanded, block));
+                            boolean twoHanded, float block, boolean paired) {
+        ALL.put(id, new Stats(kind, damage, speed, reach, stamina, twoHanded, block, paired));
     }
 }
 """)
 print(len(W), 'weapons')
 
+os.makedirs(f'{A}/textures/gui', exist_ok=True)
+exec(open('tools/gen_hud.py').read())
 exec(open('tools/gen_extra.py').read())

@@ -44,6 +44,12 @@ public final class Combat {
     private static final float BLEED_CHANCE = 0.2F;
     private static final float FRACTURE_CHANCE = 0.15F;
     private static final float CRACK_CHANCE = 0.15F;
+    /** Two weapons: faster, but each hit is weaker and a little cheaper. */
+    private static final float PAIR_SPEED = 0.35F;
+    private static final float PAIR_DAMAGE = 0.8F;
+    private static final float PAIR_STAMINA = 0.9F;
+    private static final float PAIR_BLOCK = 0.1F;
+    private static final UUID PAIR_ID = UUID.fromString("0f2b2f6e-1c6d-4a57-9c0e-6d7f0c2b1a03");
 
     private static final UUID ARM_ID = UUID.fromString("0f2b2f6e-1c6d-4a57-9c0e-6d7f0c2b1a01");
     private static final UUID ARMOR_ID = UUID.fromString("0f2b2f6e-1c6d-4a57-9c0e-6d7f0c2b1a02");
@@ -88,13 +94,15 @@ public final class Combat {
             return;
         }
         Body body = Body.of(player);
-        float cost = Plans.stamina(stack);
+        float cost = Plans.stamina(stack) * (WeaponItem.paired(player) ? PAIR_STAMINA : 1);
         // Out of breath you can still swing, but weakly.
         body.set("weak", stamina(body) < cost ? 1 : 0);
         spend(body, cost);
         Entity target = targetId < 0 ? null : player.level.getEntity(targetId);
         if (target instanceof LivingEntity && target != player && target.isAlive() && target.isAttackable()
                 && player.canSee(target) && distance(player, target) <= Plans.reach(stack) + 0.75D) {
+            // Our own cooldown already stops spam, so quick weapons must not lose hits to the hurt pause.
+            target.invulnerableTime = 0;
             player.attack(target);
         } else {
             player.resetAttackStrengthTicker();
@@ -177,6 +185,9 @@ public final class Combat {
 
     private static float attackBonus(PlayerEntity attacker, LivingEntity target, float amount) {
         ItemStack stack = attacker.getMainHandItem();
+        if (WeaponItem.paired(attacker)) {
+            amount *= PAIR_DAMAGE;
+        }
         float duel = Plans.sum(stack, Plans.DUEL);
         float crowd = Plans.sum(stack, Plans.CROWD);
         if (duel > 0 || crowd > 0) {
@@ -233,7 +244,8 @@ public final class Combat {
             player.displayClientMessage(new TranslationTextComponent("bladewound.parry"), true);
             return;
         }
-        float share = Plans.block(using);
+        boolean pair = shield == null && WeaponItem.paired(player);
+        float share = Math.min(1.0F, Plans.block(using) + (pair ? PAIR_BLOCK : 0));
         float perDamage = shield != null ? shield.cost : weapon.twoHanded ? 4.0F : 5.0F;
         float cost = event.getAmount() * perDamage * (1 + Plans.sum(using, Plans.COST));
         if (cost > stamina(body)) {
@@ -300,6 +312,12 @@ public final class Combat {
         if (target.level.isClientSide || source.getDirectEntity() == null) {
             return;
         }
+        // A hit interrupts bandaging.
+        if (target instanceof PlayerEntity && target.isUsingItem()
+                && target.getUseItem().getItem() instanceof BandageItem) {
+            ((PlayerEntity) target).getCooldowns().addCooldown(target.getUseItem().getItem(), 20);
+            target.stopUsingItem();
+        }
         Body body = Body.of(target);
         boolean blocked = body.get("blockedAt") == (int) target.level.getGameTime() && body.get("blockedAt") != 0;
         LivingEntity attacker = meleeAttacker(source);
@@ -362,10 +380,10 @@ public final class Combat {
         float roll = target.getRandom().nextFloat();
         // Each effect rolls on its own: a blueprint can add a second one.
         if (roll < (kind == Kind.CUT ? BLEED_CHANCE : 0) + Plans.sum(stack, Plans.BLEED)) {
-            body.set("bleed", 160);
+            body.set("bleed", target instanceof PlayerEntity ? 400 : 160);
         }
         if (target.getRandom().nextFloat() < (kind == Kind.BLUNT ? FRACTURE_CHANCE : 0) + Plans.sum(stack, Plans.FRACT)) {
-            body.set("fracture" + part, 300);
+            body.set("fracture" + part, target instanceof PlayerEntity ? 2400 : 300);
             if (part == Body.HEAD) {
                 target.addEffect(new EffectInstance(Effects.CONFUSION, 120));
             }
@@ -433,6 +451,7 @@ public final class Combat {
         }
         if (entity instanceof PlayerEntity) {
             freeShieldHand((PlayerEntity) entity);
+            modifier(entity, Attributes.ATTACK_SPEED, PAIR_ID, PAIR_SPEED, WeaponItem.paired(entity));
         }
         Body body = Body.of(entity);
         body.countDown("counter");
@@ -452,7 +471,7 @@ public final class Combat {
         }
         if (body.get("bleed") > 0) {
             body.countDown("bleed");
-            if (body.get("bleed") % 40 == 0) {
+            if (body.get("bleed") % (entity instanceof PlayerEntity ? 50 : 40) == 0) {
                 entity.hurt(BLEED, 1.0F);
             }
         }
@@ -504,7 +523,7 @@ public final class Combat {
         }
         AttributeModifier current = instance.getModifier(id);
         if (on && current == null) {
-            instance.addTransientModifier(new AttributeModifier(id, "bladewound injury", amount,
+            instance.addTransientModifier(new AttributeModifier(id, "bladewound", amount,
                     AttributeModifier.Operation.MULTIPLY_TOTAL));
         } else if (!on && current != null) {
             instance.removeModifier(current);

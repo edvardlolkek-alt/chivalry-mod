@@ -68,6 +68,24 @@ plan('padded_straps', 1, 'shield', 'Мягкие ремни', 'Padded Straps', '
 plan('iron_rim', 2, 'shield', 'Железная кромка', 'Iron Rim', 'iron_chestplate', cost=-.12, block=.05, parry=-1)
 plan('catching_rim', 2, 'shield', 'Ловящая кромка', 'Catching Rim', 'lead', counter=.15, block=-.05)
 
+# more of them
+plan('half_sword', 1, 'sword', 'Хват за клинок', 'Half-Sword Grip', 'quartz', pierce=.25, reach=-.3)
+plan('flamberge', 0, 'sword', 'Волнистый клинок', 'Flamberge', 'redstone', bleed=.1, hook=.1, stam=.12)
+plan('parry_hilt', 1, 'dagger', 'Гарда-ловушка', 'Sword Breaker', 'brick', block=.15, counter=.1, dmg=-1)
+plan('shadow_pommel', 2, 'dagger', 'Глухое навершие', 'Shadow Pommel', 'gunpowder', back=.3, stam=.08)
+plan('wedge_blade', 0, 'axe', 'Колун', 'Splitting Wedge', 'granite', pierce=.2, crack=.08, spd=-.08)
+plan('rough_haft', 1, 'axe', 'Зазубренное топорище', 'Notched Haft', 'birch_log', hook=.15, block=-.08)
+plan('stun_face', 0, 'blunt', 'Оглушающий боёк', 'Stunning Face', 'slime_ball', fract=.08, hook=.15, dmg=-1)
+plan('lead_core', 2, 'blunt', 'Свинцовая сердцевина', 'Lead Core', 'andesite', knock=.3, dmg=.5, stam=.18)
+plan('crescent', 0, 'pole', 'Полумесяц', 'Crescent Head', 'sugar', crowd=2, spd=-.08)
+plan('grip_rings', 1, 'pole', 'Кольца хвата', 'Grip Rings', 'spruce_log', stam=-.12, reach=-.2)
+plan('pennant', 2, 'pole', 'Вымпел', 'Pennant', 'glowstone_dust', duel=1.5, stam=.08)
+plan('hunter_charm', 2, ALL_W, 'Оберег охотника', "Hunter's Charm", 'bone', execute=.2, stam=.08)
+plan('studded_face', 0, 'shield', 'Заклёпки', 'Studded Face', 'iron_boots', bash=1, counter=.08, cost=.08)
+plan('curved_face', 0, 'shield', 'Выпуклое лицо', 'Curved Face', 'iron_helmet', parry=2, block=-.05)
+plan('bash_grip', 1, 'shield', 'Ударный хват', 'Bashing Grip', 'nether_brick', bash=2, block=-.08)
+plan('waxed_rim', 2, 'shield', 'Вощёная кромка', 'Waxed Rim', 'honeycomb', block=.06, cost=-.08, counter=-.1)
+
 # effect -> (ru, en, how to print, is positive good)
 FX_TEXT = {
  'dmg': ('урона', 'damage', 'n', 1), 'spd': ('скорости удара', 'attack speed', 'p', 1), 'reach': ('к дальности', 'reach', 'n', 1),

@@ -1,0 +1,144 @@
+package com.example.bladewound.client;
+
+import com.example.bladewound.BandageItem;
+import com.example.bladewound.BladeWound;
+import com.example.bladewound.DollMessage;
+import com.example.bladewound.WeaponItem;
+import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.player.ClientPlayerEntity;
+import net.minecraft.client.gui.AbstractGui;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+
+/** Stamina and cooldown bars bottom right, the health doll on the left. Sprites: tools/gen_hud.py. */
+final class Hud {
+    private static final ResourceLocation SHEET = new ResourceLocation(BladeWound.MOD_ID, "textures/gui/hud.png");
+    /** u, width, height, x and y inside the doll: head, torso, arms, legs. */
+    private static final int[][] PARTS = {{0, 12, 12, 10, 0}, {14, 16, 22, 8, 13}, {32, 7, 22, 0, 13},
+            {41, 7, 22, 25, 13}, {50, 7, 24, 8, 36}, {59, 7, 24, 17, 36}};
+    /** Lags behind the real stamina, so a spent chunk stays visible for a moment. */
+    private static float trail = 100;
+    private static long last;
+
+    private Hud() {
+    }
+
+    private static void sprite(Minecraft minecraft, MatrixStack matrix, int x, int y, int u, int v, int w, int h,
+                               int colour) {
+        minecraft.getTextureManager().bind(SHEET);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.color4f((colour >> 16 & 255) / 255.0F, (colour >> 8 & 255) / 255.0F, (colour & 255) / 255.0F,
+                (colour >>> 24) / 255.0F);
+        AbstractGui.blit(matrix, x, y, u, v, w, h, 128, 128);
+        RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    private static void bar(Minecraft minecraft, MatrixStack matrix, int x, int y, float share, int colour) {
+        sprite(minecraft, matrix, x, y, 0, 32, 112, 13, 0xFFFFFFFF);
+        int filled = Math.round(100 * Math.max(0, Math.min(1, share)));
+        if (filled > 0) {
+            sprite(minecraft, matrix, x + 6, y + 3, 0, 48, filled, 7, colour);
+        }
+    }
+
+    private static void centered(Minecraft minecraft, MatrixStack matrix, String text, int x, int y, int colour) {
+        minecraft.font.drawShadow(matrix, text, x - minecraft.font.width(text) / 2.0F, y, colour);
+    }
+
+    static void bars(Minecraft minecraft, MatrixStack matrix, int width, int height) {
+        ClientPlayerEntity player = minecraft.player;
+        int x = width - 118;
+        int y = height - 20;
+        long now = System.currentTimeMillis();
+        float passed = Math.min(200, now - last);
+        last = now;
+        int stamina = ClientState.stamina;
+        trail = trail < stamina ? stamina : Math.max(stamina, trail - passed * 0.04F);
+
+        boolean low = stamina < 25;
+        int colour = low ? (now / 250 % 2 == 0 ? 0xFFFF5446 : 0xFFC83228) : 0xFF46BEF5;
+        int top = y - 16;
+        bar(minecraft, matrix, x, top, trail / 100.0F, 0xFFE8E8E8);
+        int filled = Math.round(100 * stamina / 100.0F);
+        if (filled > 0) {
+            sprite(minecraft, matrix, x + 6, top + 3, 0, 48, filled, 7, colour);
+        }
+        sprite(minecraft, matrix, x - 13, top + 1, 0, 64, 11, 11, 0xFFFFFFFF);
+        centered(minecraft, matrix, String.valueOf(stamina), x + 56, top + 3, 0xFFFFFF);
+
+        if (player.getMainHandItem().getItem() instanceof WeaponItem) {
+            float charge = player.getAttackStrengthScale(0.0F);
+            boolean counter = (ClientState.flags & DollMessage.COUNTER) != 0;
+            boolean ready = charge >= 0.95F;
+            int shade = counter ? 0xFFFFC830 : ready ? 0xFF5AD65A : 0xFFB4A078;
+            bar(minecraft, matrix, x, y, charge, shade);
+            sprite(minecraft, matrix, x - 13, y + 1, 12, 64, 11, 11, 0xFFFFFFFF);
+            String text = counter ? I18n.get("bladewound.counter")
+                    : ready ? I18n.get("bladewound.ready") : Math.round(charge * 100) + "%";
+            centered(minecraft, matrix, text, x + 56, y + 3, 0xFFFFFF);
+        }
+    }
+
+    /** The doll faces away, like the player: its left is on the left. */
+    static void doll(Minecraft minecraft, MatrixStack matrix, int height) {
+        ClientPlayerEntity player = minecraft.player;
+        int x = 8;
+        int y = height / 2 - 40;
+        AbstractGui.fill(matrix, x - 4, y - 4, x + 36, y + 64, 0x70000000);
+        AbstractGui.fill(matrix, x - 4, y - 5, x + 36, y - 4, 0xFFC49C4A);
+        AbstractGui.fill(matrix, x - 4, y + 64, x + 36, y + 65, 0xFFC49C4A);
+        long now = System.currentTimeMillis();
+        boolean bleeding = (ClientState.flags & DollMessage.BLEEDING) != 0;
+        boolean cracked = (ClientState.flags & DollMessage.CRACKED) != 0;
+        boolean broken = false;
+        for (int i = 0; i < PARTS.length; i++) {
+            int[] p = PARTS[i];
+            float health = ClientState.HEALTH[i] / 100.0F;
+            int red = health > 0.5F ? 60 + Math.round((1 - health) * 2 * 180) : 240;
+            int green = health > 0.5F ? 215 : 30 + Math.round(health * 2 * 185);
+            sprite(minecraft, matrix, x + p[3], y + p[4], p[0], 0, p[1], p[2], 0xFF000000 | red << 16 | green << 8 | 60);
+            if ((ClientState.flags & 1 << i) != 0) {
+                broken = true;
+                sprite(minecraft, matrix, x + p[3] + p[1] / 2 - 5, y + p[4] + p[2] / 2 - 5, 36, 64, 11, 11, 0xFFFFFFFF);
+            }
+        }
+        if (bleeding) {
+            // Falling drops.
+            for (int i = 0; i < 3; i++) {
+                int fall = (int) ((now / 45 + i * 11) % 34);
+                sprite(minecraft, matrix, x + 2 + i * 10, y + 16 + fall, 24, 64, 11, 11,
+                        (255 - fall * 6) << 24 | 0xFFFFFF);
+            }
+        }
+        int status = x - 2;
+        if (bleeding) {
+            sprite(minecraft, matrix, status, y + 68, 24, 64, 11, 11, 0xFFFFFFFF);
+            status += 13;
+        }
+        if (broken) {
+            sprite(minecraft, matrix, status, y + 68, 36, 64, 11, 11, 0xFFFFFFFF);
+            status += 13;
+        }
+        if (cracked) {
+            sprite(minecraft, matrix, status, y + 68, 48, 64, 11, 11, 0xFFFFFFFF);
+        }
+        int bandages = 0;
+        for (ItemStack stack : player.inventory.items) {
+            if (stack.getItem() instanceof BandageItem) {
+                bandages += stack.getCount();
+            }
+        }
+        if (player.getOffhandItem().getItem() instanceof BandageItem) {
+            bandages += player.getOffhandItem().getCount();
+        }
+        sprite(minecraft, matrix, x - 2, y + 81, 60, 64, 11, 11, 0xFFFFFFFF);
+        minecraft.font.drawShadow(matrix, "x" + bandages, x + 12, y + 83, bandages > 0 ? 0xFFFFFF : 0xFF7060);
+        if ((bleeding || broken) && now / 400 % 2 == 0) {
+            minecraft.font.drawShadow(matrix, I18n.get("bladewound.need_bandage"), x - 2, y + 95, 0xFF6050);
+        }
+    }
+}

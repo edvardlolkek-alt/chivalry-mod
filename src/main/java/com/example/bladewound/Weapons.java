@@ -34,6 +34,7 @@ public final class Weapons {
         ITEMS.register("warrior_forge", () -> new BlockItem(FORGE.get(), new Item.Properties().tab(GROUP)));
         WeaponTable.ALL.forEach((id, stats) -> ALL.add(ITEMS.register(id,
                 () -> new WeaponItem(stats, new Item.Properties().tab(GROUP)))));
+        ITEMS.register("bandage", () -> new BandageItem(new Item.Properties().tab(GROUP).stacksTo(16)));
         for (ShieldKind kind : ShieldKind.values()) {
             ALL.add(ITEMS.register(kind.id, () -> new BwShieldItem(kind, new Item.Properties().tab(GROUP))));
         }

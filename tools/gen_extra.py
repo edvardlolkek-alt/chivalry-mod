@@ -14,48 +14,110 @@ def cuboid(x0, y0, z0, x1, y1, z1, mat):
     return {"from": [x0, y0, z0], "to": [x1, y1, z1],
             "faces": {f: {"uv": [0, 0, u, v], "texture": "#" + mat} for f, (u, v) in faces.items()}}
 
-# A shield is a list of rows: (bottom, top, half width). Face towards +z, the grip behind it.
-SHIELDS = {
-    'buckler': ([(4, 5, 2), (5, 6, 3), (6, 10, 4), (10, 11, 3), (11, 12, 2)], 'steel', 'brass'),
-    'round_shield': ([(1, 3, 3), (3, 4, 5), (4, 6, 6), (6, 10, 7), (10, 12, 6), (12, 13, 5), (13, 15, 3)], 'wood', 'steel'),
-    'kite_shield': ([(-5, -3, 1), (-3, -1, 2), (-1, 2, 3), (2, 5, 4), (5, 8, 5), (8, 15, 6), (15, 17, 5)], 'red', 'steel'),
-    'tower_shield': ([(-5, 20, 7)], 'wood', 'dark'),
-    'spiked_shield': ([(2, 4, 4), (4, 6, 5), (6, 10, 6), (10, 12, 5), (12, 14, 4)], 'dark', 'edge'),
+# Shields are built in the very space of the vanilla shield (plate 12 x 22 with the grip behind it)
+# and use the vanilla display values, so they sit in the hand exactly like it.
+VANILLA = {
+    False: {"thirdperson_righthand": ([0, 90, 0], [10, 6, -4], 1), "thirdperson_lefthand": ([0, 90, 0], [10, 6, 12], 1),
+            "firstperson_righthand": ([0, 180, 5], [-10, 2, -10], 1.25), "firstperson_lefthand": ([0, 180, 5], [10, 0, -10], 1.25),
+            "ground": ([0, 0, 0], [4, 4, 2], .25)},
+    True: {"thirdperson_righthand": ([45, 135, 0], [3.51, 11, -2], 1), "thirdperson_lefthand": ([45, 135, 0], [13.51, 3, 5], 1),
+           "firstperson_righthand": ([0, 180, -5], [-15, 5, -11], 1.25), "firstperson_lefthand": ([0, 180, -5], [5, 5, -11], 1.25),
+           "ground": ([0, 0, 0], [4, 4, 2], .25)},
 }
+# Half width of every pixel row, from the top.
+SHAPES = {
+    'buckler': [2, 3, 4, 5, 5, 5, 5, 4, 3, 2],
+    'round_shield': [3, 5, 6, 6, 7, 7, 7, 7, 7, 7, 7, 6, 6, 5, 3],
+    'kite_shield': [4, 6, 6, 6, 6, 6, 6, 6, 6, 5, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 1, 1],
+    'tower_shield': [6] + [7] * 22 + [6],
+    'spiked_shield': [3, 4, 5, 6, 6, 6, 6, 6, 6, 5, 4, 3],
+}
+WOOD_C, STEEL_C, DARK_C, RED_C, GOLD_C, LIGHT_C = (138, 98, 58), (164, 172, 186), (74, 80, 94), (150, 40, 38), (214, 172, 74), (226, 232, 242)
 
-def shield_boxes(name):
-    rows, board, trim = SHIELDS[name]
-    out = []
-    for y0, y1, h in rows:
-        out.append((8 - h, y0, 7.5, 8 + h, y1, 8.7, board))
-        out.append((8 - h - .5, y0, 7.4, 8 - h + .5, y1, 9.0, trim))
-        out.append((8 + h - .5, y0, 7.4, 8 + h + .5, y1, 9.0, trim))
-    for (y0, y1, h), edge in ((rows[0], 0), (rows[-1], 1)):
-        y = y1 - 1 if edge else y0
-        out.append((8 - h, y, 7.4, 8 + h, y + 1, 9.0, trim))
-    out.append((6, 6, 8.7, 10, 10, 10.2, trim if name != 'spiked_shield' else 'steel'))      # boss
-    if name == 'tower_shield':
-        for y in (0, 14):
-            out.append((1, y, 8.7, 15, y + 1.5, 9.2, 'dark'))
-    if name == 'kite_shield':
-        out += [(7.3, -1, 8.7, 8.7, 15, 9.0, 'brass'), (3, 9.3, 8.7, 13, 10.7, 9.0, 'brass')]
+def rows_of(name):
+    half = SHAPES[name]
+    top = len(half) // 2
+    return [(top - 1 - i, h) for i, h in enumerate(half)]       # (lower edge y, half width)
+
+def paint(name, x, y, rows):
+    """Front colour of the pixel whose lower left corner is (x, y)."""
+    inside = lambda px, py: py in rows and -rows[py] <= px < rows[py]
+    rim = not all(inside(x + i, y + j) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+    cx, cy = x + .5, y + .5
+    d = math.hypot(cx, cy)
+    n = noise(x + 20, y + 20)
+    if name == 'buckler':
+        c = DARK_C if rim else mix((188, 196, 210), (104, 112, 130), d / 5.5)
+        if 2.6 < d < 3.4: c = mix(GOLD_C, (90, 60, 20), max(0, cx - cy) / 8)
+    elif name == 'round_shield':
+        c = STEEL_C if rim else mix(WOOD_C, (60, 36, 20), .55 if x % 4 == 0 else .25 * n)
+        if not rim and abs(d - 5) < .55: c = mix(RED_C, (0, 0, 0), .2 * n)
+    elif name == 'kite_shield':
+        c = STEEL_C if rim else mix(RED_C, (40, 0, 0), .3 * n + (.18 if cx > 0 else 0))
+        if not rim and (-1 <= x < 1 or 2 <= y < 4): c = mix(GOLD_C, (110, 80, 20), .25 * n)
+    elif name == 'tower_shield':
+        c = DARK_C if rim else mix(WOOD_C, (60, 36, 20), .6 if x % 5 == 0 else .3 * n)
+        if y in (7, 6, -8, -7) and not rim:
+            c = DARK_C if x % 4 else LIGHT_C
+    else:
+        c = LIGHT_C if rim else mix(DARK_C, (20, 22, 30), .35 * n)
+        if not rim and (abs(cx) < 1 or abs(cy) < 1): c = STEEL_C
+    if rim: return mix(c, (255, 255, 255), .22) if cy - cx > 5 else mix(c, (0, 0, 0), .25) if cx - cy > 5 else c
+    return c
+
+def shield_model(name):
+    rows = dict(rows_of(name))
+    front = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+    for y, h in rows.items():
+        for x in range(-h, h):
+            front.putpixel((x + 8, 11 - y), paint(name, x, y, rows) + (255,))        # front, top left
+            edge = not (-h < x < h - 1) or (y + 1) not in rows or (y - 1) not in rows
+            back = DARK_C if edge else mix((112, 78, 46), (50, 30, 18), .55 if x % 4 == 0 else .3 * noise(x, y))
+            front.putpixel((32 + 7 - x, 11 - y), back + (255,))                     # back, mirrored
+    side = mix(paint(name, -rows[0], 0, rows), (0, 0, 0), .3)
+    for x in range(8):
+        for y in range(56, 64):
+            front.putpixel((x, y), side + (255,))                                    # edge colour
+            front.putpixel((8 + x, y), mix((74, 44, 30), (0, 0, 0), .3 * noise(x, y)) + (255,))   # leather
+            front.putpixel((16 + x, y), mix(LIGHT_C, (80, 90, 110), x / 9) + (255,))  # boss and spikes
+    front.save(f'{A}/textures/item/s_{name}.png')
+
+    def patch(u): return {"uv": [u, 14, u + 2, 16], "texture": "#s"}
+    def solid(x0, y0, z0, x1, y1, z1, u):
+        return {"from": [x0, y0, z0], "to": [x1, y1, z1],
+                "faces": {f: patch(u) for f in ('north', 'south', 'east', 'west', 'up', 'down')}}
+    elements = []
+    for y, h in rows_of(name):
+        v0, v1 = (11 - y) / 4, (12 - y) / 4
+        faces = {f: patch(0) for f in ('east', 'west', 'up', 'down')}
+        faces['south'] = {"uv": [(8 - h) / 4, v0, (8 + h) / 4, v1], "texture": "#s"}
+        faces['north'] = {"uv": [8 + (8 - h) / 4, v0, 8 + (8 + h) / 4, v1], "texture": "#s"}
+        elements.append({"from": [-h, y, 1], "to": [h, y + 1, 2], "faces": faces})
+    # the grip, where vanilla has it
+    elements.append(solid(-1, -3, -5, 1, 3, -3.5, 2))
+    elements.append(solid(-1, 2, -3.5, 1, 3, 1, 2))
+    elements.append(solid(-1, -3, -3.5, 1, -2, 1, 2))
+    if name in ('buckler', 'round_shield', 'spiked_shield', 'tower_shield'):
+        elements.append(solid(-2, -2, 2, 2, 2, 3, 4))
+        elements.append(solid(-1, -1, 3, 1, 1, 3.8, 4))
     if name == 'spiked_shield':
-        out.append((7.4, 7.4, 10.2, 8.6, 8.6, 13, 'edge'))
-        for x, y in ((4, 5), (12, 5), (4, 11), (12, 11)):
-            out.append((x - .6, y - .6, 8.7, x + .6, y + .6, 11, 'edge'))
-    out += [(6.5, 5.5, 5.8, 7.5, 10.5, 6.6, 'leather'), (6.5, 5.5, 6.6, 7.5, 6.3, 7.5, 'leather'),
-            (6.5, 9.7, 6.6, 7.5, 10.5, 7.5, 'leather')]
-    return out
+        elements.append(solid(-.5, -.5, 3.8, .5, .5, 6.5, 4))
+        for x, y in ((-3, -3), (3, -3), (-3, 3), (3, 3)):
+            elements.append(solid(x - .7, y - .7, 2, x + .7, y + .7, 3.2, 4))
+            elements.append(solid(x - .3, y - .3, 3.2, x + .3, y + .3, 4.8, 4))
+    # inventory picture
+    bottom, top = min(rows), max(rows) + 1
+    plate = front.crop((0, 11 - (top - 1), 16, 11 - bottom + 1))
+    icon = Image.new('RGBA', (24, 24), (0, 0, 0, 0))
+    icon.paste(plate, (4, (24 - plate.height) // 2))
+    if name != 'kite_shield':
+        for x in range(10, 14):
+            for y in range(10, 14):
+                icon.putpixel((x, y), mix(LIGHT_C, (70, 80, 100), (x + y - 20) / 7) + (255,))
+    icon.resize((48, 48), Image.NEAREST).save(f'{A}/textures/item/{name}.png')
+    return elements
 
-red = Image.new('RGBA', (16, 16))
-for x in range(16):
-    for y in range(16):
-        red.putpixel((x, y), mix((142, 42, 38), (0, 0, 0), noise(x, y) * .22) + (255,))
-red.save(f'{A}/textures/item/m_red.png')
-FLAT = {'steel': (176, 184, 198), 'edge': (222, 228, 238), 'dark': (92, 98, 112), 'wood': (128, 86, 50),
-        'leather': (74, 44, 30), 'brass': (188, 148, 66), 'red': (142, 42, 38)}
-
-# Where a shield should be: centre and the direction its face and top point, per view.
+# Pose helpers: centre of a model and the direction its face and top point, per view.
 def norm(v): return [x / math.sqrt(sum(c * c for c in v)) for x in v]
 def cross(a, b): return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]
 def basis(normal, up):
@@ -69,7 +131,7 @@ def euler(m):
     y = math.asin(max(-1, min(1, m[0][2])))
     return [math.atan2(-m[1][2], m[2][2]), y, math.atan2(-m[0][1], m[0][0])]
 
-def third(arm, normal, centre, scale):
+def third(arm, normal, centre, scale, up=(0, -1, 0)):
     """Left arm: arm = (pitch, yaw) of the vanilla pose. Normal and centre in body space (y down, front -z)."""
     pitch, yaw = arm
     a = mul(rot(0, yaw, 0), rot(pitch, 0, 0))
@@ -78,14 +140,14 @@ def third(arm, normal, centre, scale):
     pivot = [5, 2, 0]
     offset = apply(hand, [-1, 2, -10])
     origin = [pivot[i] + offset[i] for i in range(3)]
-    local = mul(transpose(hand), basis(normal, (0, -1, 0)))
+    local = mul(transpose(hand), basis(normal, up))
     t = apply(transpose(hand), [centre[i] - origin[i] for i in range(3)])
     return pack(local, t, scale)
 
-def first(normal, centre, scale):
+def first(normal, centre, scale, up=(0, 1, 0)):
     """Camera space in blocks: x right, y up, -z ahead."""
     base = (-0.56, -0.52, -0.72)
-    return pack(basis(normal, (0, 1, 0)), [(centre[i] - base[i]) * 16 for i in range(3)], scale)
+    return pack(basis(normal, up), [(centre[i] - base[i]) * 16 for i in range(3)], scale)
 
 def pack(m, t, scale):
     # the game mirrors left hand values: it negates the y and z angles and the x shift
@@ -97,21 +159,17 @@ def mirrored(d):
     r, t = d['rotation'], d['translation']
     return {"rotation": [r[0], -r[1], -r[2]], "translation": [-t[0], t[1], t[2]], "scale": d['scale']}
 
-for name in SHIELDS:
-    big = name in ('kite_shield', 'tower_shield')
-    k = {'buckler': 1.35, 'round_shield': 1.35, 'kite_shield': 1.2, 'tower_shield': 1.15, 'spiked_shield': 1.45}[name]
+for name in SHAPES:
+    elements = shield_model(name)
     for blocking in (False, True):
-        if blocking:
-            tp = third((-54, 30), (0, 0, -1), (1.5, 8 if big else 5, -8), k)
-            fp = first((0.12, 0, -1), (-0.42, -0.5 if big else -0.36, -0.95), .66 if big else .8)
-        else:
-            tp = third((-18, 0), (0.45, 0, -1), (8.5, 10 if big else 9, -4.5), k)
-            fp = first((0.45, 0, -1), (-0.82, -0.52 if big else -0.4, -1.05), .72 if big else .88)
-        display = {"thirdperson_lefthand": tp, "firstperson_lefthand": fp,
-                   "thirdperson_righthand": mirrored(tp), "firstperson_righthand": mirrored(fp),
-                   "ground": {"translation": [0, 2, 0], "scale": [.6] * 3}}
-        base = {"textures": dict({m: f"bladewound:item/m_{m}" for m in FLAT}, particle="bladewound:item/m_wood"),
-                "elements": [cuboid(*b) for b in shield_boxes(name)], "display": display}
+        display = {k: {"rotation": r, "translation": t, "scale": [sc] * 3} for k, (r, t, sc) in VANILLA[blocking].items()}
+        # A small shield would sink below the screen in first person: raise that view only.
+        lift = max(0, 11 - max(y for y, h in rows_of(name))) * 1.25
+        for k, v in display.items():
+            if k.startswith('firstperson'):
+                v['translation'] = [v['translation'][0], v['translation'][1] + lift, v['translation'][2]]
+        base = {"textures": {"s": f"bladewound:item/s_{name}", "particle": "bladewound:item/m_wood"},
+                "elements": elements, "display": display}
         icon = {"loader": "forge:item-layers", "textures": {"layer0": f"bladewound:item/{name}"}}
         model_json = {"loader": "forge:separate-perspective", "gui_light": "front",
                       "textures": {"particle": "bladewound:item/m_wood"},
@@ -120,17 +178,21 @@ for name in SHIELDS:
             model_json["overrides"] = [{"predicate": {"bladewound:blocking": 1},
                                         "model": f"bladewound:item/{name}_blocking"}]
         dump(f'{A}/models/item/{name}{"_blocking" if blocking else ""}.json', model_json)
-    img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
-    bx = shield_boxes(name)
-    lo = min(b[1] for b in bx); hi = max(b[4] for b in bx)
-    s = min(60 / (hi - lo), 60 / 16)
-    for b in sorted(bx, key=lambda b: b[5]):
-        if b[5] < 8: continue
-        for x in range(int(32 + (b[0] - 8) * s), int(32 + (b[3] - 8) * s)):
-            for y in range(int(32 - (b[4] - (lo + hi) / 2) * s), int(32 - (b[1] - (lo + hi) / 2) * s)):
-                if 0 <= x < 64 and 0 <= y < 64:
-                    img.putpixel((x, y), mix(FLAT[b[6]], (0, 0, 0), noise(x, y) * .2) + (255,))
-    img.save(f'{A}/textures/item/{name}.png')
+
+# ---- katars point forward, to stab, not up like a sword
+for blocking in (False, True):
+    path = f'{A}/models/item/katar{"_blocking" if blocking else ""}.json'
+    j = json.load(open(path))
+    k3, k1 = .85 * UNIT, .68 * UNIT * .95
+    if blocking:    # both blades raised across the body
+        tp = third((-54, 30), (0, 0, -1), (1.5, 6, -8), k3, up=(-.55, -.83, 0))
+        fp = first((0, 0, 1), (-.22, -.32, -.8), k1, up=(.62, .72, -.2))
+    else:
+        tp = third((-18, 0), (1, 0, 0), (6, 11, -3.5), k3, up=(0, -.12, -1))
+        fp = first((-.55, 1, .25), (-.46, -.34, -.85), k1, up=(.16, .24, -1))
+    j['base']['display'].update({"thirdperson_lefthand": tp, "firstperson_lefthand": fp,
+                                 "thirdperson_righthand": mirrored(tp), "firstperson_righthand": mirrored(fp)})
+    dump(path, j)
 
 # ---- the warrior's forge
 def tile(name, colour, speckle):
@@ -167,6 +229,23 @@ recipe('kite_shield', ['PIP', 'PLP', ' P '], I=I, P=P_, L=L)
 recipe('tower_shield', ['PIP', 'PIP', 'PIP'], I=I, P=P_)
 recipe('spiked_shield', ['NIN', 'IPI', ' I '], I=I, P=P_, N='minecraft:iron_nugget')
 
+# ---- bandage
+img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+for x in range(16):
+    for y in range(16):
+        d = math.hypot(x - 6.5, y - 8.5)
+        if d <= 5.5:
+            c = (236, 230, 214) if int(d) % 2 else (210, 202, 182)
+            if d > 4.6: c = (150, 140, 122)
+            img.putpixel((x, y), c + (255,))
+        if 7 <= x <= 14 and 11 <= y <= 13: img.putpixel((x, y), ((236, 230, 214) if y < 13 else (150, 140, 122)) + (255,))
+        if (5 <= x <= 8 and y in (8, 9)) or (x in (6, 7) and 7 <= y <= 10): img.putpixel((x, y), (196, 46, 40, 255))
+img.save(f'{A}/textures/item/bandage.png')
+dump(f'{A}/models/item/bandage.json', {"parent": "minecraft:item/generated", "textures": {"layer0": "bladewound:item/bandage"}})
+dump(f'{R}/data/bladewound/recipes/bandage.json', {"type": "minecraft:crafting_shapeless",
+     "ingredients": [{"tag": "minecraft:wool"}, {"item": "minecraft:string"}],
+     "result": {"item": "bladewound:bandage", "count": 3}})
+
 # ---- texts
 SHIELD_TEXT = {  # name: (ru, en, ru rule, en rule)
  'buckler': ('Баклер', 'Buckler', 'Широкое окно парирования, удар щитом быстрее', 'Wide parry window, faster bash'),
@@ -186,6 +265,12 @@ common = {
  'bladewound.one_handed': ('Одноручное: можно со щитом', 'One-handed: shield allowed'),
  'bladewound.bash': ('ЛКМ при поднятом щите: удар щитом', 'Attack while raised: shield bash'),
  'bladewound.parry': ('Парирование!', 'Parry!'),
+ 'item.bladewound.bandage': ('Бинт', 'Bandage'),
+ 'bladewound.bandage.about': ('Держите ПКМ: остановит кровь, срастит переломы, подлечит', 'Hold right click: stops bleeding, sets bones, heals'),
+ 'bladewound.bandage.offhand': ('С оружием в руке: бинт в левую и Shift+ПКМ', 'With a weapon: bandage in off hand, sneak + right click'),
+ 'bladewound.need_bandage': ('Нужен бинт!', 'Bandage needed!'),
+ 'bladewound.bandaged': ('Раны перевязаны', 'Wounds dressed'),
+ 'bladewound.paired': ('Парное: такой же в левую руку (F)', 'Pairs: hold the same one in the off hand (F)'),
  'bladewound.guard_break': ('Блок пробит!', 'Guard broken!'),
  'bladewound.stamina': ('Стамина', 'Stamina'),
  'bladewound.forge.hold': ('Возьмите оружие или щит в руку', 'Hold a weapon or a shield'),
@@ -206,6 +291,6 @@ for lang, i in (('ru_ru', 0), ('en_us', 1)):
         j['item.bladewound.' + k] = v[i]; j['bladewound.shield.' + k] = v[2 + i]
     j['bladewound.subtitle.clash'] = ('Скрещение клинков', 'Blades clash')[i]
     dump(path, j)
-print(len(SHIELDS), 'shields')
+print(len(SHAPES), 'shields')
 
 exec(open('tools/gen_plans.py').read())

@@ -40,6 +40,13 @@ public final class WeaponItem extends SwordItem {
         return main.getItem() instanceof WeaponItem && ((WeaponItem) main.getItem()).stats.twoHanded;
     }
 
+    /** The same light weapon in both hands. */
+    public static boolean paired(LivingEntity entity) {
+        ItemStack main = entity.getMainHandItem();
+        return main.getItem() instanceof WeaponItem && ((WeaponItem) main.getItem()).stats.paired
+                && entity.getOffhandItem().getItem() == main.getItem();
+    }
+
     /** Damage and speed follow the installed blueprints. */
     @Override
     public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlotType slot, ItemStack stack) {
@@ -60,7 +67,9 @@ public final class WeaponItem extends SwordItem {
         // A shield in the other hand takes priority.
         boolean shield = player.getOffhandItem().getItem() instanceof BwShieldItem
                 || player.getOffhandItem().getItem() == Items.SHIELD;
-        if (hand != Hand.MAIN_HAND || shield && !stats.twoHanded) {
+        // Sneaking lets a bandage in the other hand be used instead.
+        boolean bandage = player.isShiftKeyDown() && player.getOffhandItem().getItem() instanceof BandageItem;
+        if (hand != Hand.MAIN_HAND || bandage || shield && !stats.twoHanded) {
             return ActionResult.pass(stack);
         }
         player.startUsingItem(hand);
@@ -92,6 +101,9 @@ public final class WeaponItem extends SwordItem {
         stat(lines, "block", Math.round(Plans.block(stack) * 100));
         lines.add(new TranslationTextComponent(stats.twoHanded ? "bladewound.two_handed" : "bladewound.one_handed")
                 .withStyle(TextFormatting.AQUA));
+        if (stats.paired) {
+            lines.add(new TranslationTextComponent("bladewound.paired").withStyle(TextFormatting.LIGHT_PURPLE));
+        }
         Plans.describe(stack, lines);
     }
 

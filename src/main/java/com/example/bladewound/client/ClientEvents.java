@@ -1,6 +1,5 @@
 package com.example.bladewound.client;
 
-import com.example.bladewound.DollMessage;
 import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.item.Item;
@@ -14,8 +13,6 @@ import com.example.bladewound.WeaponItem;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.player.ClientPlayerEntity;
-import net.minecraft.client.gui.AbstractGui;
-import net.minecraft.client.resources.I18n;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.text.ITextComponent;
@@ -32,6 +29,8 @@ import java.util.Optional;
 
 /** Cooldown gate, hitting while blocking, the cooldown line and the health doll. */
 public final class ClientEvents {
+
+    private static boolean offNext;
 
     private static boolean ready(ClientPlayerEntity player) {
         return player.getAttackStrengthScale(0.0F) >= 0.95F;
@@ -63,7 +62,9 @@ public final class ClientEvents {
 
     private static void swing(ClientPlayerEntity player, Entity target) {
         Network.sendToServer(new AttackMessage(target == null ? -1 : target.getId(), false));
-        player.swing(Hand.MAIN_HAND);
+        // With a weapon in each hand they take turns.
+        offNext = WeaponItem.paired(player) && !offNext;
+        player.swing(WeaponItem.paired(player) && !offNext ? Hand.OFF_HAND : Hand.MAIN_HAND);
         player.resetAttackStrengthTicker();
     }
 
@@ -147,63 +148,7 @@ public final class ClientEvents {
         MatrixStack matrix = event.getMatrixStack();
         int width = minecraft.getWindow().getGuiScaledWidth();
         int height = minecraft.getWindow().getGuiScaledHeight();
-        doll(matrix, 8, height / 2 - 30);
-        if (player.getMainHandItem().getItem() instanceof WeaponItem) {
-            cooldown(minecraft, matrix, width - 96, height - 14, player.getAttackStrengthScale(0.0F));
-        }
-        stamina(minecraft, matrix, width - 96, height - 36);
-    }
-
-    private void cooldown(Minecraft minecraft, MatrixStack matrix, int x, int y, float charge) {
-        boolean counter = (ClientState.flags & DollMessage.COUNTER) != 0;
-        int colour = counter ? 0xFFFFC830 : charge >= 0.95F ? 0xFF60D060 : 0xFFB0B0B0;
-        AbstractGui.fill(matrix, x - 2, y - 2, x + 90, y + 7, 0x90000000);
-        AbstractGui.fill(matrix, x, y, x + Math.round(88 * Math.min(1.0F, charge)), y + 5, colour);
-        String text = counter ? I18n.get("bladewound.counter")
-                : charge >= 0.95F ? I18n.get("bladewound.ready") : Math.round(charge * 100) + "%";
-        minecraft.font.drawShadow(matrix, text, x + 88 - minecraft.font.width(text), y - 12, colour);
-    }
-
-    private void stamina(Minecraft minecraft, MatrixStack matrix, int x, int y) {
-        int value = ClientState.stamina;
-        int colour = value < 25 ? 0xFFFF5040 : 0xFF50C8FF;
-        AbstractGui.fill(matrix, x - 2, y - 2, x + 90, y + 7, 0x90000000);
-        AbstractGui.fill(matrix, x, y, x + Math.round(88 * value / 100.0F), y + 5, colour);
-        String text = I18n.get("bladewound.stamina") + " " + value;
-        minecraft.font.drawShadow(matrix, text, x - 8 - minecraft.font.width(text), y - 2, colour);
-    }
-
-    /** The doll faces away, like the player: its left is on the left. */
-    private void doll(MatrixStack matrix, int x, int y) {
-        part(matrix, 0, x + 9, y, 10, 10);
-        part(matrix, 1, x + 7, y + 11, 14, 20);
-        part(matrix, 2, x + 1, y + 11, 5, 20);
-        part(matrix, 3, x + 22, y + 11, 5, 20);
-        part(matrix, 4, x + 7, y + 32, 6, 22);
-        part(matrix, 5, x + 15, y + 32, 6, 22);
-        if ((ClientState.flags & DollMessage.BLEEDING) != 0) {
-            // Falling drops.
-            int fall = (int) (System.currentTimeMillis() / 60 % 16);
-            for (int i = 0; i < 3; i++) {
-                int drop = y + 16 + (fall + i * 6) % 18;
-                AbstractGui.fill(matrix, x + 31 + i * 4, drop, x + 33 + i * 4, drop + 3, 0xFFE02020);
-            }
-        }
-    }
-
-    private void part(MatrixStack matrix, int part, int x, int y, int w, int h) {
-        float health = ClientState.HEALTH[part] / 100.0F;
-        int red = health > 0.5F ? Math.round((1 - health) * 2 * 230) : 230;
-        int green = health > 0.5F ? 200 : Math.round(health * 2 * 200);
-        boolean cracked = (ClientState.flags & DollMessage.CRACKED) != 0 && part == 1;
-        AbstractGui.fill(matrix, x - 1, y - 1, x + w + 1, y + h + 1, cracked ? 0xFFFF8800 : 0xC0000000);
-        AbstractGui.fill(matrix, x, y, x + w, y + h, 0xE0000000 | red << 16 | green << 8 | 40);
-        if ((ClientState.flags & 1 << part) != 0) {
-            // A broken bone: a white zigzag across the part.
-            for (int i = 0; i < w; i++) {
-                int dy = y + h / 2 + (i % 4 < 2 ? i % 4 : 3 - i % 4) * 2 - 1;
-                AbstractGui.fill(matrix, x + i, dy, x + i + 1, dy + 2, 0xFFFFFFFF);
-            }
-        }
+        Hud.doll(minecraft, matrix, height);
+        Hud.bars(minecraft, matrix, width, height);
     }
 }
