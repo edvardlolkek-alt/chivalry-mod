@@ -53,4 +53,7 @@ icon(4, ['ooooooooooo', 'oaaaoaaaaao', 'oaaaoaaaaao', 'oaaoaaaaaao', 'oaaaooaaaa
          '.oaaoaaaao.', '..oaoaaao..', '...ooaao...', '.....oo....'], {'o': O, 'a': (232, 150, 60)})       # cracked armour
 icon(5, ['...ooooo...', '..owwwwwo..', '.owwwrwwwo.', 'owwwwrwwwwo', 'owwrrrrrwwo', 'owwwwrwwwwo', 'owwwwrwwwwo',
          '.owwwwwwwo.', '..owwwwwooo', '...ooooowwo', '........ooo'], {'o': O, 'w': (238, 232, 216), 'r': (206, 46, 42)})  # bandage
+icon(6, ['....ooo....', '....oco....', '...oooo....', '...owwo....', '..owwwwo...', '.owggggwo..', '.ogglgggo..',
+         '.oglllggo..', '.ogglgggo..', '..oggggo...', '...oooo....'],
+     {'o': O, 'c': (150, 100, 56), 'w': (210, 232, 240), 'g': (96, 170, 70), 'l': (184, 232, 130)})       # tincture
 hud.save(f'{A}/textures/gui/hud.png')

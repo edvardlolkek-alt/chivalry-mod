@@ -24,6 +24,7 @@ public final class BladeWound {
     public BladeWound() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         Weapons.register(modBus);
+        Wounds.register(modBus);
         SOUNDS.register(modBus);
         Network.register();
         MinecraftForge.EVENT_BUS.register(new Combat());

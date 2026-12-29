@@ -54,20 +54,20 @@ public final class WeaponTable {
         add("quarterstaff", Kind.BLUNT, 6, 1.7F, 3.6D, 9, true, 0.7F, false);
         add("sledgehammer", Kind.BLUNT, 12, 0.75F, 3.0D, 22, true, 0.7F, false);
         add("shovel", Kind.BLUNT, 6, 1.4F, 3.0D, 10, true, 0.7F, false);
-        add("arming_sword", Kind.CUT, 6, 1.6F, 3.0D, 10, false, 0.55F, false);
+        add("arming_sword", Kind.CUT, 6, 1.6F, 3.0D, 10, false, 0.55F, true);
         add("short_sword", Kind.CUT, 5, 1.8F, 2.8D, 8, false, 0.55F, true);
-        add("falchion", Kind.CUT, 7, 1.35F, 3.0D, 12, false, 0.55F, false);
-        add("cavalry_sword", Kind.CUT, 6, 1.5F, 3.3D, 11, false, 0.55F, false);
-        add("rapier", Kind.CUT, 5, 1.8F, 3.4D, 9, false, 0.55F, false);
+        add("falchion", Kind.CUT, 7, 1.35F, 3.0D, 12, false, 0.55F, true);
+        add("cavalry_sword", Kind.CUT, 6, 1.5F, 3.3D, 11, false, 0.55F, true);
+        add("rapier", Kind.CUT, 5, 1.8F, 3.4D, 9, false, 0.55F, true);
         add("dagger", Kind.CUT, 4, 2.2F, 2.6D, 6, false, 0.35F, true);
         add("knife", Kind.CUT, 4, 2.4F, 2.4D, 6, false, 0.35F, true);
         add("katar", Kind.CUT, 5, 2.0F, 2.5D, 8, false, 0.35F, true);
         add("hand_axe", Kind.CHOP, 7, 1.3F, 2.9D, 12, false, 0.45F, true);
         add("hatchet", Kind.CHOP, 5, 1.8F, 2.7D, 8, false, 0.45F, true);
-        add("war_pick", Kind.CHOP, 7, 1.2F, 2.9D, 12, false, 0.45F, false);
-        add("mace", Kind.BLUNT, 7, 1.25F, 2.9D, 12, false, 0.45F, false);
-        add("morning_star", Kind.BLUNT, 8, 1.1F, 2.9D, 14, false, 0.45F, false);
-        add("warhammer", Kind.BLUNT, 7, 1.25F, 2.8D, 13, false, 0.45F, false);
+        add("war_pick", Kind.CHOP, 7, 1.2F, 2.9D, 12, false, 0.45F, true);
+        add("mace", Kind.BLUNT, 7, 1.25F, 2.9D, 12, false, 0.45F, true);
+        add("morning_star", Kind.BLUNT, 8, 1.1F, 2.9D, 14, false, 0.45F, true);
+        add("warhammer", Kind.BLUNT, 7, 1.25F, 2.8D, 13, false, 0.45F, true);
         add("cudgel", Kind.BLUNT, 5, 1.8F, 2.7D, 8, false, 0.45F, true);
         add("short_spear", Kind.CUT, 5, 1.5F, 4.0D, 11, false, 0.45F, false);
     }

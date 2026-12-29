@@ -68,7 +68,7 @@ public final class WeaponItem extends SwordItem {
         boolean shield = player.getOffhandItem().getItem() instanceof BwShieldItem
                 || player.getOffhandItem().getItem() == Items.SHIELD;
         // Sneaking lets a bandage in the other hand be used instead.
-        boolean bandage = player.isShiftKeyDown() && player.getOffhandItem().getItem() instanceof BandageItem;
+        boolean bandage = player.isShiftKeyDown() && player.getOffhandItem().getItem() instanceof MedicineItem;
         if (hand != Hand.MAIN_HAND || bandage || shield && !stats.twoHanded) {
             return ActionResult.pass(stack);
         }

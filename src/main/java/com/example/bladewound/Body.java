@@ -10,7 +10,10 @@ public final class Body {
 
     private final CompoundNBT tag;
 
-    private Body(CompoundNBT tag) {
+    private final LivingEntity entity;
+
+    private Body(LivingEntity entity, CompoundNBT tag) {
+        this.entity = entity;
         this.tag = tag;
     }
 
@@ -19,7 +22,7 @@ public final class Body {
         if (!data.contains(BladeWound.MOD_ID)) {
             data.put(BladeWound.MOD_ID, new CompoundNBT());
         }
-        return new Body(data.getCompound(BladeWound.MOD_ID));
+        return new Body(entity, data.getCompound(BladeWound.MOD_ID));
     }
 
     /** 0..100. Stored as damage, so a fresh tag means a healthy body. */
@@ -46,7 +49,7 @@ public final class Body {
     }
 
     public boolean broken(int part) {
-        return get("fracture" + part) > 0;
+        return (get("bones") >> part & 1) != 0 && entity.hasEffect(Wounds.FRACTURE.get());
     }
 
     public boolean crippled(int part) {

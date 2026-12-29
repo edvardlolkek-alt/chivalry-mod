@@ -246,6 +246,38 @@ dump(f'{R}/data/bladewound/recipes/bandage.json', {"type": "minecraft:crafting_s
      "ingredients": [{"tag": "minecraft:wool"}, {"item": "minecraft:string"}],
      "result": {"item": "bladewound:bandage", "count": 3}})
 
+# ---- plantain, its tincture and the two effect icons
+def picture(path, rows, colours, size=16):
+    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    ox, oy = (size - len(rows[0])) // 2, (size - len(rows)) // 2
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != '.': img.putpixel((ox + x, oy + y), colours[ch] + (255,))
+    img.save(path)
+O = (24, 30, 18)
+os.makedirs(f'{A}/textures/mob_effect', exist_ok=True)
+picture(f'{A}/textures/item/plantain.png',
+        ['......ooo...', '....ooggo...', '...oglglo...', '..oggglggo..', '.ogglglggo..', '.oglggglgo..', '.oggglggo...',
+         '..ogglggo...', '...oglgo....', '...oloo.....', '..olo.......', '..oo........'],
+        {'o': O, 'g': (86, 148, 56), 'l': (166, 212, 104)})
+picture(f'{A}/textures/item/plantain_tincture.png',
+        ['....ooo.....', '....occo....', '....ooo.....', '....owwo....', '...owwwwo...', '..owggggwo..', '.owgglgggwo.',
+         '.ogglllgggo.', '.ogggglgggo.', '.oggggggggo.', '..oggggggo..', '...oooooo...'],
+        {'o': O, 'c': (150, 100, 56), 'w': (206, 230, 238), 'g': (90, 164, 66), 'l': (180, 230, 126)})
+picture(f'{A}/textures/mob_effect/bleeding.png',
+        ['.......oo.......', '......oaao......', '......oaao......', '.....oaaaao.....', '....oaaaaaao....',
+         '....oawaaaao....', '...oawaaaaaao...', '...oawaaaaaao...', '...oaaaaaaaao...', '....oaaaaaao....',
+         '.....oooooo.....'], {'o': (40, 6, 6), 'a': (206, 34, 34), 'w': (255, 150, 140)}, 18)
+picture(f'{A}/textures/mob_effect/fracture.png',
+        ['.oo.............', 'owwo............', 'owwwo...........', '.oowwo..........', '...owwo..r......',
+         '....oo..r.......', '.......r.oo.....', '......r..owwo...', '..........owwoo.', '...........owwwo',
+         '............owwo', '.............oo.'], {'o': (36, 30, 24), 'w': (238, 232, 212), 'r': (230, 80, 60)}, 18)
+dump(f'{A}/models/item/plantain.json', {"parent": "minecraft:item/generated", "textures": {"layer0": "bladewound:item/plantain"}})
+dump(f'{A}/models/item/plantain_tincture.json', {"parent": "minecraft:item/generated", "textures": {"layer0": "bladewound:item/plantain_tincture"}})
+dump(f'{R}/data/bladewound/recipes/plantain_tincture.json', {"type": "minecraft:crafting_shapeless",
+     "ingredients": [{"item": "minecraft:glass_bottle"}, {"item": "bladewound:plantain"}, {"item": "bladewound:plantain"}],
+     "result": {"item": "bladewound:plantain_tincture"}})
+
 # ---- texts
 SHIELD_TEXT = {  # name: (ru, en, ru rule, en rule)
  'buckler': ('Баклер', 'Buckler', 'Широкое окно парирования, удар щитом быстрее', 'Wide parry window, faster bash'),
@@ -266,11 +298,21 @@ common = {
  'bladewound.bash': ('ЛКМ при поднятом щите: удар щитом', 'Attack while raised: shield bash'),
  'bladewound.parry': ('Парирование!', 'Parry!'),
  'item.bladewound.bandage': ('Бинт', 'Bandage'),
- 'bladewound.bandage.about': ('Держите ПКМ: остановит кровь, срастит переломы, подлечит', 'Hold right click: stops bleeding, sets bones, heals'),
- 'bladewound.bandage.offhand': ('С оружием в руке: бинт в левую и Shift+ПКМ', 'With a weapon: bandage in off hand, sneak + right click'),
+ 'bladewound.bandage.about': ('Держите ПКМ: останавливает кровотечение', 'Hold right click: stops bleeding'),
+ 'bladewound.tincture.about': ('Выпейте: срастит переломы', 'Drink it: sets broken bones'),
+ 'bladewound.bandage.offhand': ('С оружием в руке: в левую руку и Shift+ПКМ', 'With a weapon: in the off hand, sneak + right click'),
  'bladewound.need_bandage': ('Нужен бинт!', 'Bandage needed!'),
- 'bladewound.bandaged': ('Раны перевязаны', 'Wounds dressed'),
- 'bladewound.paired': ('Парное: такой же в левую руку (F)', 'Pairs: hold the same one in the off hand (F)'),
+ 'bladewound.need_tincture': ('Нужна настойка!', 'Tincture needed!'),
+ 'bladewound.bandaged': ('Кровь остановлена', 'Bleeding stopped'),
+ 'bladewound.set_bones': ('Кости срослись', 'Bones set'),
+ 'bladewound.tired': ('Нет сил', 'Out of breath'),
+ 'bladewound.combo': ('Серия! +30%', 'Combo! +30%'),
+ 'item.bladewound.plantain': ('Подорожник', 'Plantain'),
+ 'item.bladewound.plantain_tincture': ('Настойка на подорожнике', 'Plantain Tincture'),
+ 'effect.bladewound.bleeding': ('Кровотечение', 'Bleeding'),
+ 'effect.bladewound.fracture': ('Перелом', 'Fracture'),
+ 'key.bladewound.dodge': ('Уклонение', 'Dodge'),
+ 'bladewound.paired': ('Парное: такой же в левую руку (F), бьют и блокируют вдвоём', 'Pairs: the same one in the off hand (F) strikes and guards together'),
  'bladewound.guard_break': ('Блок пробит!', 'Guard broken!'),
  'bladewound.stamina': ('Стамина', 'Stamina'),
  'bladewound.forge.hold': ('Возьмите оружие или щит в руку', 'Hold a weapon or a shield'),

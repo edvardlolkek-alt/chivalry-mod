@@ -64,7 +64,8 @@ STATS = {
 }
 TINY = {'knife', 'dagger', 'katar'}
 # light one-handed weapons that can be held in both hands at once
-PAIRED = {'knife', 'dagger', 'katar', 'short_sword', 'hatchet', 'hand_axe', 'cudgel'}
+PAIRED = {'knife', 'dagger', 'katar', 'short_sword', 'hatchet', 'hand_axe', 'cudgel', 'arming_sword', 'falchion',
+          'cavalry_sword', 'rapier', 'war_pick', 'mace', 'morning_star', 'warhammer'}
 
 STEEL=(196,201,210); LIGHT=(236,240,246); DARK=(112,118,130); WOOD=(132,92,52); WOODD=(96,64,36); GOLD=(200,164,74); LEATHER=(84,52,36)
 
@@ -474,6 +475,7 @@ def display(wid, blocking):
     if blocking:   # the blade across the view, like the old sword block
         d["firstperson_righthand"] = {"rotation": [0, 15, 62], "translation": [-3.5, 3.2, -0.5],
                                       "scale": [round(UNIT * .62 * k1, 3)] * 3}
+        d["firstperson_lefthand"] = d["firstperson_righthand"]     # mirrored by the game: a pair crosses
     return d
 
 def model(wid, shape, p, mats, blocking=False):

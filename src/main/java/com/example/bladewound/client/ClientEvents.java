@@ -6,6 +6,13 @@ import net.minecraft.item.Item;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.Entity;
 import com.example.bladewound.Network;
+import com.example.bladewound.Body;
+import com.example.bladewound.Combat;
+import com.example.bladewound.DodgeMessage;
+import net.minecraft.client.renderer.entity.model.BipedModel;
+import net.minecraft.util.math.vector.Vector3f;
+import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.RenderLivingEvent;
 import com.example.bladewound.Plans;
 import com.example.bladewound.BwShieldItem;
 import com.example.bladewound.AttackMessage;
@@ -30,7 +37,7 @@ import java.util.Optional;
 /** Cooldown gate, hitting while blocking, the cooldown line and the health doll. */
 public final class ClientEvents {
 
-    private static boolean offNext;
+    private int dodgeWait;
 
     private static boolean ready(ClientPlayerEntity player) {
         return player.getAttackStrengthScale(0.0F) >= 0.95F;
@@ -56,15 +63,20 @@ public final class ClientEvents {
         event.setCanceled(true);
         event.setSwingHand(false);
         if (ready(player)) {
+            float cost = Combat.swingCost(player);
+            if (ClientState.stamina < Math.floor(cost)) {
+                player.displayClientMessage(new TranslationTextComponent("bladewound.tired"), true);
+                return;
+            }
+            // Spent here at once so a second click cannot slip in before the server answers.
+            ClientState.stamina -= Math.round(cost);
             swing(player, target);
         }
     }
 
     private static void swing(ClientPlayerEntity player, Entity target) {
         Network.sendToServer(new AttackMessage(target == null ? -1 : target.getId(), false));
-        // With a weapon in each hand they take turns.
-        offNext = WeaponItem.paired(player) && !offNext;
-        player.swing(WeaponItem.paired(player) && !offNext ? Hand.OFF_HAND : Hand.MAIN_HAND);
+        player.swing(Hand.MAIN_HAND);
         player.resetAttackStrengthTicker();
     }
 
@@ -100,16 +112,79 @@ public final class ClientEvents {
             return;
         }
         Item using = player.getUseItem().getItem();
-        if (!(using instanceof WeaponItem || using instanceof BwShieldItem)) {
-            return;
-        }
-        while (minecraft.options.keyAttack.consumeClick()) {
-            if (using instanceof BwShieldItem) {
+        if (using instanceof BwShieldItem) {
+            while (minecraft.options.keyAttack.consumeClick()) {
                 Network.sendToServer(new AttackMessage(-1, true));
-            } else if (ready(player)) {
-                swing(player, aimed(player, Plans.reach(player.getUseItem())));
+            }
+        } else if (using instanceof WeaponItem) {
+            // A raised weapon cannot strike: clicks are thrown away.
+            while (minecraft.options.keyAttack.consumeClick()) {
             }
         }
+    }
+
+    @SubscribeEvent
+    public void onDodge(TickEvent.ClientTickEvent event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientPlayerEntity player = minecraft.player;
+        if (event.phase != TickEvent.Phase.START || player == null) {
+            return;
+        }
+        if (dodgeWait > 0) {
+            dodgeWait--;
+        }
+        while (ClientSetup.DODGE.consumeClick()) {
+            boolean lame = (ClientState.flags & (1 << Body.LEFT_LEG | 1 << Body.RIGHT_LEG)) != 0;
+            if (dodgeWait > 0 || lame || player.isUsingItem() || !player.isOnGround()
+                    || ClientState.stamina < Combat.DODGE_COST) {
+                continue;
+            }
+            dodgeWait = 20;
+            float forward = player.input.forwardImpulse;
+            float left = player.input.leftImpulse;
+            if (forward == 0 && left == 0) {
+                forward = -1;
+            }
+            double length = Math.sqrt(forward * forward + left * left);
+            double sin = Math.sin(Math.toRadians(player.yRot));
+            double cos = Math.cos(Math.toRadians(player.yRot));
+            player.setDeltaMovement((left * cos - forward * sin) / length * 0.95D, 0.22D,
+                    (forward * cos + left * sin) / length * 0.95D);
+            Network.sendToServer(new DodgeMessage());
+        }
+    }
+
+    /** Both arms guard with two weapons; vanilla would only raise the one in use. */
+    @SubscribeEvent
+    public void onRender(RenderLivingEvent.Pre<?, ?> event) {
+        LivingEntity entity = event.getEntity();
+        if (entity.isUsingItem() && entity.getUseItem().getItem() instanceof WeaponItem && WeaponItem.paired(entity)
+                && event.getRenderer().getModel() instanceof BipedModel) {
+            BipedModel<?> model = (BipedModel<?>) event.getRenderer().getModel();
+            model.leftArmPose = BipedModel.ArmPose.BLOCK;
+            model.rightArmPose = BipedModel.ArmPose.BLOCK;
+        }
+    }
+
+    /** The second weapon swings together with the first one in first person. */
+    @SubscribeEvent
+    public void onHand(RenderHandEvent event) {
+        ClientPlayerEntity player = Minecraft.getInstance().player;
+        if (event.getHand() != Hand.OFF_HAND || player == null || !WeaponItem.paired(player) || player.isUsingItem()
+                || player.swingingArm != Hand.MAIN_HAND) {
+            return;
+        }
+        float progress = player.getAttackAnim(event.getPartialTicks());
+        float swing = (float) Math.sin(Math.sqrt(progress) * Math.PI);
+        if (swing <= 0) {
+            return;
+        }
+        MatrixStack matrix = event.getMatrixStack();
+        // Turn around the hand, the mirror image of the right one. The off hand is drawn last.
+        matrix.translate(-0.56D + 0.2D * swing, -0.52D + 0.05D * swing, -0.72D - 0.2D * swing);
+        matrix.mulPose(Vector3f.ZP.rotationDegrees(-25 * swing));
+        matrix.mulPose(Vector3f.XP.rotationDegrees(-70 * swing));
+        matrix.translate(0.56D, 0.52D, 0.72D);
     }
 
     /** Vanilla's "in main hand" block repeats our own stat lines, so it is removed. */
@@ -141,7 +216,6 @@ public final class ClientEvents {
         Minecraft minecraft = Minecraft.getInstance();
         ClientPlayerEntity player = minecraft.player;
         if (event.getType() != RenderGameOverlayEvent.ElementType.ALL || player == null
-                || player.isCreative() && !(player.getMainHandItem().getItem() instanceof WeaponItem)
                 || player.isSpectator() || minecraft.options.hideGui) {
             return;
         }

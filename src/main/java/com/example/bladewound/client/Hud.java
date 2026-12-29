@@ -1,6 +1,6 @@
 package com.example.bladewound.client;
 
-import com.example.bladewound.BandageItem;
+import com.example.bladewound.MedicineItem;
 import com.example.bladewound.BladeWound;
 import com.example.bladewound.DollMessage;
 import com.example.bladewound.WeaponItem;
@@ -83,6 +83,22 @@ final class Hud {
         }
     }
 
+    /** How many bandages or tinctures you carry. */
+    private static void supply(Minecraft minecraft, MatrixStack matrix, int x, int y, boolean tincture,
+                               boolean needed) {
+        ClientPlayerEntity player = minecraft.player;
+        int count = 0;
+        for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+            ItemStack stack = player.inventory.getItem(i);
+            if (stack.getItem() instanceof MedicineItem && ((MedicineItem) stack.getItem()).isTincture() == tincture) {
+                count += stack.getCount();
+            }
+        }
+        sprite(minecraft, matrix, x, y, tincture ? 72 : 60, 64, 11, 11, 0xFFFFFFFF);
+        minecraft.font.drawShadow(matrix, "x" + count, x + 14, y + 2,
+                count > 0 ? 0xFFFFFF : needed ? 0xFF7060 : 0xA0A0A0);
+    }
+
     /** The doll faces away, like the player: its left is on the left. */
     static void doll(Minecraft minecraft, MatrixStack matrix, int height) {
         ClientPlayerEntity player = minecraft.player;
@@ -126,19 +142,15 @@ final class Hud {
         if (cracked) {
             sprite(minecraft, matrix, status, y + 68, 48, 64, 11, 11, 0xFFFFFFFF);
         }
-        int bandages = 0;
-        for (ItemStack stack : player.inventory.items) {
-            if (stack.getItem() instanceof BandageItem) {
-                bandages += stack.getCount();
+        supply(minecraft, matrix, x - 2, y + 81, false, bleeding);
+        supply(minecraft, matrix, x - 2, y + 94, true, broken);
+        if (now / 400 % 2 == 0) {
+            if (bleeding) {
+                minecraft.font.drawShadow(matrix, I18n.get("bladewound.need_bandage"), x - 2, y + 108, 0xFF6050);
             }
-        }
-        if (player.getOffhandItem().getItem() instanceof BandageItem) {
-            bandages += player.getOffhandItem().getCount();
-        }
-        sprite(minecraft, matrix, x - 2, y + 81, 60, 64, 11, 11, 0xFFFFFFFF);
-        minecraft.font.drawShadow(matrix, "x" + bandages, x + 12, y + 83, bandages > 0 ? 0xFFFFFF : 0xFF7060);
-        if ((bleeding || broken) && now / 400 % 2 == 0) {
-            minecraft.font.drawShadow(matrix, I18n.get("bladewound.need_bandage"), x - 2, y + 95, 0xFF6050);
+            if (broken) {
+                minecraft.font.drawShadow(matrix, I18n.get("bladewound.need_tincture"), x - 2, y + 118, 0xF0E0B0);
+            }
         }
     }
 }
