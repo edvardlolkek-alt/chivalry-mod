@@ -102,11 +102,11 @@ for name in SHIELDS:
     k = {'buckler': .9, 'tower_shield': .9}.get(name, .95)
     for blocking in (False, True):
         if blocking:
-            tp = third((-54, -30), (0, 0, -1), (2.5, 6 if big else 4, -8), k)
+            tp = third((-54, 30), (0, 0, -1), (2.5, 6 if big else 4, -8), k)
             fp = first((0.2, 0, -1), (-0.3, -0.42 if big else -0.3, -0.9), .62 if big else .7)
         else:
             tp = third((-18, 0), (1, 0, -0.45), (9.5, 10, -1), k)
-            fp = first((0.75, 0, -0.65), (-0.78, -0.62 if big else -0.5, -0.95), .6 if big else .65)
+            fp = first((0.25, 0, -1), (-0.72, -0.55 if big else -0.45, -0.95), .6 if big else .65)
         display = {"thirdperson_lefthand": tp, "firstperson_lefthand": fp,
                    "thirdperson_righthand": mirrored(tp), "firstperson_righthand": mirrored(fp),
                    "ground": {"translation": [0, 2, 0], "scale": [.6] * 3}}

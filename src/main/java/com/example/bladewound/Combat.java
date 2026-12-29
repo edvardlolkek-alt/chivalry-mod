@@ -349,7 +349,9 @@ public final class Combat {
     }
 
     private static LivingEntity meleeAttacker(DamageSource source) {
-        return source.getDirectEntity() == source.getEntity() && source.getEntity() instanceof LivingEntity
+        // Spikes of a shield are not a swing.
+        return !"thorns".equals(source.getMsgId())
+                && source.getDirectEntity() == source.getEntity() && source.getEntity() instanceof LivingEntity
                 ? (LivingEntity) source.getEntity() : null;
     }
 
