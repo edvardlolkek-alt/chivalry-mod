@@ -34,6 +34,18 @@ public final class Body {
         tag.putInt("hurt" + part, Math.max(0, Math.min(100, tag.getInt("hurt" + part) + amount)));
     }
 
+    public java.util.UUID captor() {
+        return tag.hasUUID("captor") ? tag.getUUID("captor") : null;
+    }
+
+    public void setCaptor(java.util.UUID id) {
+        if (id == null) {
+            tag.remove("captor");
+        } else {
+            tag.putUUID("captor", id);
+        }
+    }
+
     public int get(String key) {
         return tag.getInt(key);
     }

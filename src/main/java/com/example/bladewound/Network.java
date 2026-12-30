@@ -8,7 +8,7 @@ import net.minecraftforge.fml.network.simple.SimpleChannel;
 
 
 public final class Network {
-    private static final String PROTOCOL = "4";
+    private static final String PROTOCOL = "5";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BladeWound.MOD_ID, "main"),
             () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
@@ -27,6 +27,8 @@ public final class Network {
                 InstallMessage::handle);
         CHANNEL.registerMessage(4, DodgeMessage.class, DodgeMessage::encode, DodgeMessage::decode,
                 DodgeMessage::handle);
+        CHANNEL.registerMessage(5, ThrowMessage.class, ThrowMessage::encode, ThrowMessage::decode,
+                ThrowMessage::handle);
     }
 
     static void sendTo(ServerPlayerEntity player, Object message) {

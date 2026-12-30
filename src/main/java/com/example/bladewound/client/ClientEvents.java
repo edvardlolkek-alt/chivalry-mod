@@ -9,6 +9,8 @@ import com.example.bladewound.Network;
 import com.example.bladewound.Body;
 import com.example.bladewound.Combat;
 import com.example.bladewound.DodgeMessage;
+import com.example.bladewound.ThrowMessage;
+import net.minecraft.entity.Pose;
 import net.minecraft.client.renderer.entity.model.BipedModel;
 import net.minecraft.util.math.vector.Vector3f;
 import net.minecraftforge.client.event.RenderHandEvent;
@@ -123,6 +125,33 @@ public final class ClientEvents {
         }
     }
 
+    /** The wounded crawl; the server's pose alone would not move our own camera. */
+    @SubscribeEvent
+    public void onCrawl(TickEvent.PlayerTickEvent event) {
+        if (event.side.isClient() && event.phase == TickEvent.Phase.START
+                && event.player == Minecraft.getInstance().player) {
+            if (ClientState.down > 0) {
+                event.player.setForcedPose(Pose.SWIMMING);
+            } else if (event.player.getForcedPose() == Pose.SWIMMING) {
+                event.player.setForcedPose(null);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public void onThrow(TickEvent.ClientTickEvent event) {
+        ClientPlayerEntity player = Minecraft.getInstance().player;
+        if (event.phase != TickEvent.Phase.START || player == null) {
+            return;
+        }
+        while (ClientSetup.THROW.consumeClick()) {
+            if (Combat.throwable(player.getMainHandItem()) && ClientState.stamina >= Combat.THROW_COST) {
+                Network.sendToServer(new ThrowMessage());
+                player.swing(Hand.MAIN_HAND);
+            }
+        }
+    }
+
     @SubscribeEvent
     public void onDodge(TickEvent.ClientTickEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
@@ -134,6 +163,9 @@ public final class ClientEvents {
             dodgeWait--;
         }
         while (ClientSetup.DODGE.consumeClick()) {
+            if (ClientState.down > 0 || ClientState.captive > 0) {
+                continue;
+            }
             boolean lame = (ClientState.flags & (1 << Body.LEFT_LEG | 1 << Body.RIGHT_LEG)) != 0;
             if (dodgeWait > 0 || lame || player.isUsingItem() || !player.isOnGround()
                     || ClientState.stamina < Combat.DODGE_COST) {
@@ -224,5 +256,6 @@ public final class ClientEvents {
         int height = minecraft.getWindow().getGuiScaledHeight();
         Hud.doll(minecraft, matrix, height);
         Hud.bars(minecraft, matrix, width, height);
+        Hud.war(minecraft, matrix, width, height);
     }
 }

@@ -69,6 +69,7 @@ public final class Combat {
     /** Stamina is stored in tenths spent, so a fresh body is full. */
     private static final float REGEN = 1.2F;
     public static final float DODGE_COST = 25.0F;
+    public static final float THROW_COST = 20.0F;
 
     public static float stamina(Body body) {
         return MAX_STAMINA - body.get("spent") / 10.0F;
@@ -93,7 +94,7 @@ public final class Combat {
     static void swing(ServerPlayerEntity player, int targetId) {
         ItemStack stack = player.getMainHandItem();
         if (!(stack.getItem() instanceof WeaponItem) || player.getAttackStrengthScale(0.5F) < 0.9F
-                || player.isUsingItem()) {
+                || player.isUsingItem() || War.helpless(player)) {
             return;
         }
         Body body = Body.of(player);
@@ -124,7 +125,7 @@ public final class Combat {
     /** A short dash: costs stamina, and for a few ticks nothing can touch you. */
     static void dodge(ServerPlayerEntity player) {
         Body body = Body.of(player);
-        if (body.get("dodge") > 0 || stamina(body) < DODGE_COST || player.isUsingItem()
+        if (body.get("dodge") > 0 || stamina(body) < DODGE_COST || player.isUsingItem() || War.helpless(player)
                 || body.broken(Body.LEFT_LEG) || body.broken(Body.RIGHT_LEG)) {
             return;
         }
@@ -144,6 +145,36 @@ public final class Combat {
         }
     }
 
+    private static final java.util.Set<String> THROWABLE = new java.util.HashSet<>(java.util.Arrays.asList(
+            "knife", "dagger", "hatchet", "hand_axe", "short_spear", "spear"));
+
+    public static boolean throwable(ItemStack stack) {
+        return stack.getItem() instanceof WeaponItem
+                && THROWABLE.contains(stack.getItem().getRegistryName().getPath());
+    }
+
+    static void toss(ServerPlayerEntity player) {
+        ItemStack stack = player.getMainHandItem();
+        Body body = Body.of(player);
+        if (!throwable(stack) || body.get("toss") > 0 || stamina(body) < THROW_COST || player.isUsingItem()
+                || War.helpless(player)) {
+            return;
+        }
+        spend(body, THROW_COST);
+        body.set("toss", 15);
+        ThrownWeaponEntity flying = new ThrownWeaponEntity(player, player.level);
+        ItemStack one = stack.copy();
+        one.setCount(1);
+        flying.setItem(one);
+        flying.shootFromRotation(player, player.xRot, player.yRot, 0.0F, 1.7F, 0.8F);
+        player.level.addFreshEntity(flying);
+        player.level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_THROW,
+                SoundCategory.PLAYERS, 1.0F, 1.1F);
+        if (!player.isCreative()) {
+            stack.shrink(1);
+        }
+    }
+
     private static double distance(PlayerEntity player, Entity target) {
         Vector3d eye = player.getEyePosition(1.0F);
         AxisAlignedBB box = target.getBoundingBox();
@@ -160,7 +191,7 @@ public final class Combat {
         }
         ShieldKind kind = ((BwShieldItem) player.getUseItem().getItem()).kind;
         Body body = Body.of(player);
-        if (body.get("bash") > 0 || stamina(body) < 20) {
+        if (body.get("bash") > 0 || stamina(body) < 20 || War.helpless(player)) {
             return;
         }
         body.set("bash", kind == ShieldKind.BUCKLER ? 20 : 35);
@@ -229,7 +260,7 @@ public final class Combat {
         if (duel > 0 || crowd > 0) {
             int enemies = attacker.level.getEntitiesOfClass(LivingEntity.class,
                     attacker.getBoundingBox().inflate(5.0D), other -> other != attacker && other.isAlive()
-                            && (other instanceof IMob || other instanceof PlayerEntity)).size();
+                            && (other instanceof IMob || other instanceof PlayerEntity && !other.isAlliedTo(attacker))).size();
             if (enemies <= 1) {
                 amount += duel;
             }
@@ -437,7 +468,7 @@ public final class Combat {
                 && ((BwShieldItem) entity.getOffhandItem().getItem()).kind == ShieldKind.KITE;
     }
 
-    private static void proc(ItemStack stack, LivingEntity target, int part) {
+    static void proc(ItemStack stack, LivingEntity target, int part) {
         Kind kind = ((WeaponItem) stack.getItem()).stats.kind;
         boolean player = target instanceof PlayerEntity;
         // Each effect rolls on its own: a blueprint can add a second one.
@@ -533,12 +564,16 @@ public final class Combat {
         body.countDown("drink");
         body.countDown("dodge");
         body.countDown("iframes");
+        body.countDown("toss");
         body.countDown("comboTime");
         if (body.get("rest") > 0) {
             body.countDown("rest");
         } else if (body.get("spent") > 0) {
             // Slow while the guard is up.
             float regen = entity.isUsingItem() ? REGEN * 0.3F : REGEN;
+            if (entity.hasEffect(Wounds.INSPIRED.get())) {
+                regen *= 1.8F;
+            }
             body.set("spent", Math.max(0, body.get("spent") - Math.round(regen * 10)));
         }
         body.countDown("crack");
@@ -616,9 +651,13 @@ public final class Combat {
         }
         int stamina = Math.round(stamina(body));
         signature = signature * 128 + stamina;
+        int down = (body.get("down") + 19) / 20;
+        int revive = body.get("revive") * 100 / 80;
+        int captive = (body.get("captive") + 19) / 20;
+        signature = ((signature * 1024 + down) * 128 + revive) * 16384 + captive;
         Long last = sent.put(player, signature);
         if (last == null || last != signature) {
-            Network.sendTo(player, new DollMessage(health, flags, stamina));
+            Network.sendTo(player, new DollMessage(health, flags, stamina, down, revive, captive));
         }
     }
 }

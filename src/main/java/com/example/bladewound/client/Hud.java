@@ -83,6 +83,24 @@ final class Hud {
         }
     }
 
+    /** What happened to you in battle, in the middle of the screen. */
+    static void war(Minecraft minecraft, MatrixStack matrix, int width, int height) {
+        int x = width / 2;
+        int y = height / 2;
+        if (ClientState.down > 0) {
+            AbstractGui.fill(matrix, 0, 0, width, height, 0x38800000);
+            centered(minecraft, matrix, I18n.get("bladewound.war.down", ClientState.down), x, y - 36, 0xFF7060);
+            centered(minecraft, matrix, I18n.get("bladewound.war.wait"), x, y - 24, 0xD0D0D0);
+            centered(minecraft, matrix, I18n.get("bladewound.war.surrender"), x, y - 12, 0x909090);
+            if (ClientState.revive > 0) {
+                bar(minecraft, matrix, x - 56, y + 14, ClientState.revive / 100.0F, 0xFF5AD65A);
+            }
+        } else if (ClientState.captive > 0) {
+            String time = String.format("%d:%02d", ClientState.captive / 60, ClientState.captive % 60);
+            centered(minecraft, matrix, I18n.get("bladewound.war.prisoner", time), x, 24, 0xFFC850);
+        }
+    }
+
     /** How many bandages or tinctures you carry. */
     private static void supply(Minecraft minecraft, MatrixStack matrix, int x, int y, boolean tincture,
                                boolean needed) {

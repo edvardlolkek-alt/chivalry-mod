@@ -17,3 +17,17 @@ jobs:
         with:
           name: bladewound
           path: build/libs/*.jar
+      # Start a real dedicated server with the mod: a crash or a broken recipe shows up here.
+      - name: Server smoke test
+        run: |
+          mkdir -p run
+          echo eula=true > run/eula.txt
+          echo online-mode=false > run/server.properties
+          timeout 420 gradle runServer --no-daemon > server.log 2>&1 &
+          for i in $(seq 1 80); do
+            sleep 5
+            grep -qE 'Done \([0-9.]+s\)|Crash|BUILD FAILED' server.log && break
+          done
+          sleep 10
+          grep -E 'ERROR|FATAL|Exception|Parsing error|Done \(|bladewound' server.log | head -60 || true
+          grep -qE 'Done \([0-9.]+s\)' server.log

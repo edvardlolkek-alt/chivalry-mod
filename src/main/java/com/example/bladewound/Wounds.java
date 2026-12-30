@@ -22,6 +22,14 @@ public final class Wounds {
     public static final RegistryObject<Effect> BLEEDING = EFFECTS.register("bleeding", Bleeding::new);
     public static final RegistryObject<Effect> FRACTURE = EFFECTS.register("fracture", Wound::new);
 
+    public static final RegistryObject<Effect> INSPIRED = EFFECTS.register("inspired", Inspired::new);
+
+    private static final class Inspired extends Effect {
+        private Inspired() {
+            super(EffectType.BENEFICIAL, 0xF0C040);
+        }
+    }
+
     private static final class Bleed extends DamageSource {
         private Bleed() {
             super("bladewound.bleed");

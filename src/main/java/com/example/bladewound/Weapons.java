@@ -1,6 +1,8 @@
 package com.example.bladewound;
 
 import net.minecraft.block.Block;
+import net.minecraft.entity.EntityClassification;
+import net.minecraft.entity.EntityType;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
@@ -28,9 +30,18 @@ public final class Weapons {
         }
     };
 
+    private static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(ForgeRegistries.ENTITIES, BladeWound.MOD_ID);
+    public static final RegistryObject<EntityType<ThrownWeaponEntity>> THROWN = ENTITIES.register("thrown_weapon",
+            () -> EntityType.Builder.<ThrownWeaponEntity>of(ThrownWeaponEntity::new, EntityClassification.MISC)
+                    .sized(0.4F, 0.4F).clientTrackingRange(4).updateInterval(10).build("thrown_weapon"));
     public static final RegistryObject<Block> FORGE = BLOCKS.register("warrior_forge", ForgeBlock::new);
 
+    public static final RegistryObject<Item> ROPE =
+            ITEMS.register("rope", () -> new Item(new Item.Properties().tab(Weapons.GROUP).stacksTo(16)));
+
     static {
+        ITEMS.register("war_horn", () -> new HornItem(new Item.Properties().tab(GROUP)));
         ITEMS.register("warrior_forge", () -> new BlockItem(FORGE.get(), new Item.Properties().tab(GROUP)));
         WeaponTable.ALL.forEach((id, stats) -> ALL.add(ITEMS.register(id,
                 () -> new WeaponItem(stats, new Item.Properties().tab(GROUP)))));
@@ -52,5 +63,6 @@ public final class Weapons {
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        ENTITIES.register(modBus);
     }
 }

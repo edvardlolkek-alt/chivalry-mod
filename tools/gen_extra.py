@@ -278,6 +278,25 @@ dump(f'{R}/data/bladewound/recipes/plantain_tincture.json', {"type": "minecraft:
      "ingredients": [{"item": "minecraft:glass_bottle"}, {"item": "bladewound:plantain"}, {"item": "bladewound:plantain"}],
      "result": {"item": "bladewound:plantain_tincture"}})
 
+# ---- rope, horn and the inspired icon
+picture(f'{A}/textures/item/rope.png',
+        ['....oooo....', '..ooyyyyoo..', '.oyyooooyyo.', '.oyo....oyo.', 'oyyooooooyyo', 'oyoyyyyyyoyo', 'oyyooooooyyo',
+         '.oyo....oyo.', '.oyyooooyyo.', '..ooyyyyoo..', '....ooyo....', '......oyo...'],
+        {'o': (60, 42, 20), 'y': (196, 162, 100)})
+picture(f'{A}/textures/item/war_horn.png',
+        ['..........ooo.', '.........owwwo', '........owwwwo', '.......oggwwo.', '......owwggo..', '.....owwwwo...',
+         '....owwwwo....', '.o.oggwwo.....', 'olooowggo.....', 'olllwwwo......', '.ooooooo......'],
+        {'o': (50, 32, 18), 'w': (226, 206, 160), 'g': (222, 176, 62), 'l': (150, 104, 60)})
+picture(f'{A}/textures/mob_effect/inspired.png',
+        ['...o............', '..oyoooooooo....', '..oyorrrrrrrooo.', '..oyorrryrrrrro.', '..oyorryyyrrro..', '..oyorrryrrro...',
+         '..oyorrrrrrrro..', '..oyooooooooooo.', '..oyo...........', '..oyo...........', '..oyo...........', '..ooo...........'],
+        {'o': (40, 14, 10), 'y': (250, 206, 80), 'r': (184, 46, 40)}, 18)
+for n in ('rope', 'war_horn'):
+    dump(f'{A}/models/item/{n}.json', {"parent": "minecraft:item/generated", "textures": {"layer0": f"bladewound:item/{n}"}})
+dump(f'{R}/data/bladewound/recipes/rope.json', {"type": "minecraft:crafting_shaped", "pattern": ["SS", "SS"],
+     "key": {"S": {"item": "minecraft:string"}}, "result": {"item": "bladewound:rope"}})
+recipe('war_horn', ['  G', ' BG', 'LB '], G='minecraft:gold_ingot', B='minecraft:bone', L='minecraft:leather')
+
 # ---- texts
 SHIELD_TEXT = {  # name: (ru, en, ru rule, en rule)
  'buckler': ('Баклер', 'Buckler', 'Широкое окно парирования, удар щитом быстрее', 'Wide parry window, faster bash'),
@@ -312,6 +331,21 @@ common = {
  'effect.bladewound.bleeding': ('Кровотечение', 'Bleeding'),
  'effect.bladewound.fracture': ('Перелом', 'Fracture'),
  'key.bladewound.dodge': ('Уклонение', 'Dodge'),
+ 'key.bladewound.throw': ('Метнуть оружие', 'Throw weapon'),
+ 'item.bladewound.rope': ('Путы', 'Rope'),
+ 'item.bladewound.war_horn': ('Боевой рог', 'War Horn'),
+ 'entity.bladewound.thrown_weapon': ('Брошенное оружие', 'Thrown weapon'),
+ 'effect.bladewound.inspired': ('Воодушевление', 'Inspired'),
+ 'bladewound.horn.about': ('Союзникам рядом: скорость и быстрая стамина. Перезарядка 90 сек', 'Allies nearby: speed and faster stamina. 90 s cooldown'),
+ 'bladewound.war.down': ('Вы тяжело ранены: %s', 'You are badly wounded: %s'),
+ 'bladewound.war.wait': ('Союзник поднимет вас, если присядет рядом', 'An ally can lift you by sneaking next to you'),
+ 'bladewound.war.surrender': ('Держите Shift 3 секунды, чтобы сдаться', 'Hold Shift for 3 seconds to give up'),
+ 'bladewound.war.reviving': ('Поднимаете союзника: %s%%', 'Lifting your ally: %s%%'),
+ 'bladewound.war.prisoner': ('Вы в плену: %s', 'You are a prisoner: %s'),
+ 'bladewound.war.captured': ('Вас взял в плен %s', '%s took you prisoner'),
+ 'bladewound.war.took': ('Вы взяли в плен: %s', 'You took prisoner: %s'),
+ 'bladewound.war.freed': ('Вы свободны', 'You are free'),
+ 'death.attack.bladewound.bledout': ('%s умер от ран', '%s died of wounds'),
  'bladewound.paired': ('Парное: такой же в левую руку (F), бьют и блокируют вдвоём', 'Pairs: the same one in the off hand (F) strikes and guards together'),
  'bladewound.guard_break': ('Блок пробит!', 'Guard broken!'),
  'bladewound.stamina': ('Стамина', 'Stamina'),

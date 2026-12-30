@@ -16,7 +16,14 @@ public final class DollMessage {
     private final int flags;
     private final int stamina;
 
-    public DollMessage(byte[] health, int flags, int stamina) {
+    private final int down;
+    private final int revive;
+    private final int captive;
+
+    public DollMessage(byte[] health, int flags, int stamina, int down, int revive, int captive) {
+        this.down = down;
+        this.revive = revive;
+        this.captive = captive;
         this.health = health;
         this.flags = flags;
         this.stamina = stamina;
@@ -26,17 +33,21 @@ public final class DollMessage {
         buffer.writeBytes(health);
         buffer.writeInt(flags);
         buffer.writeInt(stamina);
+        buffer.writeInt(down);
+        buffer.writeInt(revive);
+        buffer.writeInt(captive);
     }
 
     static DollMessage decode(PacketBuffer buffer) {
         byte[] health = new byte[Body.PARTS];
         buffer.readBytes(health);
-        return new DollMessage(health, buffer.readInt(), buffer.readInt());
+        return new DollMessage(health, buffer.readInt(), buffer.readInt(), buffer.readInt(), buffer.readInt(),
+                buffer.readInt());
     }
 
     void handle(Supplier<NetworkEvent.Context> context) {
         context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> ClientState.update(health, flags, stamina)));
+                () -> () -> ClientState.update(health, flags, stamina, down, revive, captive)));
         context.get().setPacketHandled(true);
     }
 }
