@@ -6,12 +6,12 @@ import net.minecraft.util.SoundEvent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.RegistryObject;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -32,7 +32,10 @@ public final class BladeWound {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, War.CONFIG);
         MinecraftForge.EVENT_BUS.register(new War());
         MinecraftForge.EVENT_BUS.register(new Combat());
-        DistExecutor.safeRunWhenOn(Dist.CLIENT, () -> ClientSetup::init);
+        // A plain check: the server must never even look at the client classes.
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            ClientSetup.init();
+        }
     }
 
     private static RegistryObject<SoundEvent> sound(String name) {
