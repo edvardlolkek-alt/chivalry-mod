@@ -12,8 +12,6 @@ import com.example.bladewound.DodgeMessage;
 import com.example.bladewound.ThrowMessage;
 import net.minecraft.entity.Pose;
 import net.minecraft.client.renderer.entity.model.BipedModel;
-import net.minecraft.util.math.vector.Vector3f;
-import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import com.example.bladewound.Plans;
 import com.example.bladewound.BwShieldItem;
@@ -78,6 +76,7 @@ public final class ClientEvents {
 
     private static void swing(ClientPlayerEntity player, Entity target) {
         Network.sendToServer(new AttackMessage(target == null ? -1 : target.getId(), false));
+        SwingAnim.start((float) Plans.speed(player.getMainHandItem()));
         player.swing(Hand.MAIN_HAND);
         player.resetAttackStrengthTicker();
     }
@@ -147,6 +146,7 @@ public final class ClientEvents {
         while (ClientSetup.THROW.consumeClick()) {
             if (Combat.throwable(player.getMainHandItem()) && ClientState.stamina >= Combat.THROW_COST) {
                 Network.sendToServer(new ThrowMessage());
+                SwingAnim.start(1.6F);
                 player.swing(Hand.MAIN_HAND);
             }
         }
@@ -198,26 +198,6 @@ public final class ClientEvents {
         }
     }
 
-    /** The second weapon swings together with the first one in first person. */
-    @SubscribeEvent
-    public void onHand(RenderHandEvent event) {
-        ClientPlayerEntity player = Minecraft.getInstance().player;
-        if (event.getHand() != Hand.OFF_HAND || player == null || !WeaponItem.paired(player) || player.isUsingItem()
-                || player.swingingArm != Hand.MAIN_HAND) {
-            return;
-        }
-        float progress = player.getAttackAnim(event.getPartialTicks());
-        float swing = (float) Math.sin(Math.sqrt(progress) * Math.PI);
-        if (swing <= 0) {
-            return;
-        }
-        MatrixStack matrix = event.getMatrixStack();
-        // Turn around the hand, the mirror image of the right one. The off hand is drawn last.
-        matrix.translate(-0.56D + 0.2D * swing, -0.52D + 0.05D * swing, -0.72D - 0.2D * swing);
-        matrix.mulPose(Vector3f.ZP.rotationDegrees(-25 * swing));
-        matrix.mulPose(Vector3f.XP.rotationDegrees(-70 * swing));
-        matrix.translate(0.56D, 0.52D, 0.72D);
-    }
 
     /** Vanilla's "in main hand" block repeats our own stat lines, so it is removed. */
     @SubscribeEvent

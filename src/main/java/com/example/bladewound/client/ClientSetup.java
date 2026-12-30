@@ -27,6 +27,7 @@ public final class ClientSetup {
     public static void init() {
         FMLJavaModLoadingContext.get().getModEventBus().addListener(ClientSetup::setup);
         MinecraftForge.EVENT_BUS.register(new ClientEvents());
+        MinecraftForge.EVENT_BUS.register(new SwingAnim());
     }
 
     private static void setup(FMLClientSetupEvent event) {

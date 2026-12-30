@@ -106,6 +106,7 @@ public final class Combat {
         if (WeaponItem.paired(player)) {
             player.getOffhandItem().hurtAndBreak(1, player, broken -> broken.broadcastBreakEvent(Hand.OFF_HAND));
         }
+        Fx.trail(player, SwingStyle.of((WeaponItem) stack.getItem()), Plans.reach(stack));
         Entity target = targetId < 0 ? null : player.level.getEntity(targetId);
         if (target instanceof LivingEntity && target != player && target.isAlive() && target.isAttackable()
                 && player.canSee(target) && distance(player, target) <= Plans.reach(stack) + 0.75D) {
@@ -301,6 +302,11 @@ public final class Combat {
         int held = using.getUseDuration() - player.getUseItemRemainingTicks();
         int window = shield == null ? 4 : shield.parryTicks + Math.round(Plans.sum(using, Plans.PARRY));
         clash(player);
+        Fx.sparks(player, attacker != null && held <= window);
+        Fx.impact(player, ImpactMessage.TAKEN, 0.5F);
+        if (attacker != null) {
+            Fx.impact(attacker, ImpactMessage.STOPPED, 0.7F);
+        }
         if (attacker != null && held <= window) {
             // Parry: no damage, the attacker is thrown off and you get your counter.
             event.setAmount(0);
@@ -410,6 +416,14 @@ public final class Combat {
             if (attacker instanceof PlayerEntity && WeaponItem.paired(attacker)) {
                 proc(attacker.getOffhandItem(), target, part);
             }
+        }
+        if (!blocked) {
+            if (attacker != null && attacker.getMainHandItem().getItem() instanceof WeaponItem) {
+                Fx.hit(target, ((WeaponItem) attacker.getMainHandItem().getItem()).stats.kind, part);
+                // Heavier blows shake harder.
+                Fx.impact(attacker, ImpactMessage.LANDED, event.getAmount() / 14.0F);
+            }
+            Fx.impact(target, ImpactMessage.TAKEN, event.getAmount() / 10.0F);
         }
         boolean covered = (part == Body.LEFT_LEG || part == Body.RIGHT_LEG) && holdsKite(target);
         if (!blocked && !covered) {
