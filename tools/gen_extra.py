@@ -179,21 +179,6 @@ for name in SHAPES:
                                         "model": f"bladewound:item/{name}_blocking"}]
         dump(f'{A}/models/item/{name}{"_blocking" if blocking else ""}.json', model_json)
 
-# ---- katars point forward, to stab, not up like a sword
-for blocking in (False, True):
-    path = f'{A}/models/item/katar{"_blocking" if blocking else ""}.json'
-    j = json.load(open(path))
-    k3, k1 = .85 * UNIT, .68 * UNIT * .95
-    if blocking:    # both blades raised across the body
-        tp = third((-54, 30), (0, 0, -1), (1.5, 6, -8), k3, up=(-.55, -.83, 0))
-        fp = first((0, 0, 1), (-.22, -.32, -.8), k1, up=(.62, .72, -.2))
-    else:
-        tp = third((-18, 0), (1, 0, 0), (6, 11, -3.5), k3, up=(0, -.12, -1))
-        fp = first((-.55, 1, .25), (-.46, -.34, -.85), k1, up=(.16, .24, -1))
-    j['base']['display'].update({"thirdperson_lefthand": tp, "firstperson_lefthand": fp,
-                                 "thirdperson_righthand": mirrored(tp), "firstperson_righthand": mirrored(fp)})
-    dump(path, j)
-
 # ---- the warrior's forge
 def tile(name, colour, speckle):
     img = Image.new('RGBA', (16, 16))
