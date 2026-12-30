@@ -30,9 +30,6 @@ jobs:
           done
           sleep 10
           grep -E 'ERROR|FATAL|Exception|Parsing error|Done \(|bladewound' server.log | head -60 || true
+          echo ---- DIST ----
+          grep -n -B6 -A30 'RuntimeDistCleaner' server.log | head -80 || true
           grep -qE 'Done \([0-9.]+s\)' server.log
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: server-log
-          path: server.log
