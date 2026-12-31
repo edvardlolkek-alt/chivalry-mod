@@ -47,6 +47,13 @@ w('cudgel','Cudgel','Дубинка','BLUNT',1,'n',2.4,0.65,4,0.8,1.0,'club',hea
 w('short_spear','One-Handed Spear','Одноручное копьё','CUT',1,'b',3.8,0.95,6,1.35,0.7,'spear',short=True)
 
 
+# Legendary weapons of the lords of old; their pictures are drawn in gen_legend.py
+w('naugladur_hammer','Hammer of Naugladur','Молот Наугладура','BLUNT',2,'b',0,0,0,0,0,'hammer',head=8)
+w('turin_hammer','Hammer of Turin the Stonecutter','Молот Турина Камнетеса','BLUNT',2,'b',0,0,0,0,0,'hammer',head=7)
+w('magni_axe','Axe of Magni','Секира Магни','CHOP',2,'b',0,0,0,0,0,'axe',head=10,double=True)
+w('maximus_gladius','Gladius of Maximus','Гладиус Максимуса','CUT',1,'n',0,0,0,0,0,'blade',length=.50,width=2.8,guard=4)
+w('tarim_sword','Sword of Khal-Tarim','Меч Кхал-Тарима','CUT',2,'b',0,0,0,0,0,'blade',length=.76,width=3.2,guard=7)
+
 # damage, attacks per second, reach (blocks), stamina per swing.
 # Rules of thumb: damage x speed is about 9 one-handed and 10 two-handed; long reach costs some of it.
 STATS = {
@@ -61,6 +68,8 @@ STATS = {
  'goedendag':(9,1.1,3.6,15), 'maul':(15,0.65,3.2,26), 'heavy_mace':(10,1.05,3.3,17),
  'two_handed_hammer':(11,0.95,3.4,18), 'war_club':(8,1.3,3.5,13), 'quarterstaff':(6,1.7,3.6,9),
  'sledgehammer':(12,0.75,3.0,22), 'shovel':(6,1.4,3.0,10),
+ 'naugladur_hammer':(14,0.8,3.4,22), 'turin_hammer':(13,0.85,3.5,20), 'magni_axe':(13,0.9,3.5,20),
+ 'maximus_gladius':(8,1.7,2.9,9), 'tarim_sword':(12,1.0,4.0,18),
 }
 TINY = {'knife', 'dagger', 'katar'}
 # light one-handed weapons that can be held in both hands at once
@@ -261,7 +270,7 @@ def materials():
     return list(base)
 
 SWORDS = {'longsword', 'greatsword', 'messer', 'highland_sword', 'arming_sword', 'short_sword', 'falchion',
-          'cavalry_sword', 'rapier'}
+          'cavalry_sword', 'rapier', 'maximus_gladius', 'tarim_sword'}
 
 # ---- display: the same transforms as vanilla item/handheld, mapped onto a model that stands upright
 def mul(a, b): return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
@@ -394,3 +403,5 @@ print(len(W), 'weapons')
 os.makedirs(f'{A}/textures/gui', exist_ok=True)
 exec(open('tools/gen_hud.py').read())
 exec(open('tools/gen_extra.py').read())
+exec(open('tools/gen_army.py').read())
+exec(open('tools/gen_legend.py').read())

@@ -11,7 +11,7 @@ public enum SwingStyle {
             return THRUST;
         }
         if (id.equals("greatsword") || id.equals("highland_sword") || id.equals("glaive")
-                || id.equals("quarterstaff")) {
+                || id.equals("quarterstaff") || id.equals("tarim_sword")) {
             return SWEEP;
         }
         return item.stats.kind == Kind.CUT ? SLASH : CHOP;

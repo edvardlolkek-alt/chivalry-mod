@@ -125,6 +125,11 @@ public final class Blueprint {
         CLASS.put("warhammer", Blueprint.BLUNT);
         CLASS.put("cudgel", Blueprint.BLUNT);
         CLASS.put("short_spear", Blueprint.POLE);
+        CLASS.put("naugladur_hammer", Blueprint.BLUNT);
+        CLASS.put("turin_hammer", Blueprint.BLUNT);
+        CLASS.put("magni_axe", Blueprint.AXE);
+        CLASS.put("maximus_gladius", Blueprint.SWORD);
+        CLASS.put("tarim_sword", Blueprint.SWORD);
     }
 
     private static void add(String id, int slot, int fits, float... values) {

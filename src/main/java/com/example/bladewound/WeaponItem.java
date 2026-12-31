@@ -104,6 +104,13 @@ public final class WeaponItem extends SwordItem {
         if (stats.paired) {
             lines.add(new TranslationTextComponent("bladewound.paired").withStyle(TextFormatting.LIGHT_PURPLE));
         }
+        String id = getRegistryName().getPath();
+        if (Legends.is(id)) {
+            lines.add(new TranslationTextComponent("bladewound.legendary").withStyle(TextFormatting.GOLD));
+            lines.add(new TranslationTextComponent("bladewound.lore." + id)
+                    .withStyle(TextFormatting.GRAY, TextFormatting.ITALIC));
+            lines.addAll(Plans.lines(effect -> Legends.value(id, effect)));
+        }
         Plans.describe(stack, lines);
     }
 

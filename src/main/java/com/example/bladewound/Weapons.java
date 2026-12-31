@@ -5,6 +5,7 @@ import net.minecraft.entity.EntityClassification;
 import net.minecraft.entity.EntityType;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
+import net.minecraft.item.Rarity;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -44,7 +45,9 @@ public final class Weapons {
         ITEMS.register("war_horn", () -> new HornItem(new Item.Properties().tab(GROUP)));
         ITEMS.register("warrior_forge", () -> new BlockItem(FORGE.get(), new Item.Properties().tab(GROUP)));
         WeaponTable.ALL.forEach((id, stats) -> ALL.add(ITEMS.register(id,
-                () -> new WeaponItem(stats, new Item.Properties().tab(GROUP)))));
+                () -> new WeaponItem(stats, Legends.is(id)
+                        ? new Item.Properties().tab(GROUP).stacksTo(1).rarity(Rarity.EPIC).fireResistant()
+                        : new Item.Properties().tab(GROUP)))));
         ITEMS.register("bandage", () -> new MedicineItem(false, new Item.Properties().tab(GROUP).stacksTo(16)));
         ITEMS.register("plantain_tincture",
                 () -> new MedicineItem(true, new Item.Properties().tab(GROUP).stacksTo(16)));

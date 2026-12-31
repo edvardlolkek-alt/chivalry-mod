@@ -49,7 +49,8 @@ public final class Plans {
     }
 
     public static float sum(ItemStack stack, int effect) {
-        float total = 0;
+        float total = stack.getItem() instanceof WeaponItem
+                ? Legends.value(stack.getItem().getRegistryName().getPath(), effect) : 0;
         for (int slot = 0; slot < SLOTS; slot++) {
             Blueprint plan = installed(stack, slot);
             if (plan != null) {
@@ -96,9 +97,13 @@ public final class Plans {
 
     /** "+1.5 damage" in green, its drawbacks in red. */
     public static List<ITextComponent> effects(Blueprint plan) {
+        return lines(plan::value);
+    }
+
+    static List<ITextComponent> lines(java.util.function.IntFunction<Float> values) {
         List<ITextComponent> lines = new ArrayList<>();
         for (int i = 0; i < Blueprint.FX.length; i++) {
-            float value = plan.value(i);
+            float value = values.apply(i);
             if (value == 0) {
                 continue;
             }

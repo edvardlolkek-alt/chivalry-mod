@@ -2,6 +2,7 @@ package com.example.bladewound.client;
 
 import com.example.bladewound.BladeWound;
 import com.example.bladewound.Weapons;
+import com.example.bladewound.Army;
 import com.example.bladewound.WeaponItem;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
@@ -32,6 +33,8 @@ public final class ClientSetup {
 
     private static void setup(FMLClientSetupEvent event) {
         ClientRegistry.registerKeyBinding(DODGE);
+        RenderingRegistry.registerEntityRenderingHandler(Army.CRUSADER.get(), manager -> new WarriorRenderer(manager));
+        RenderingRegistry.registerEntityRenderingHandler(Army.SARACEN.get(), manager -> new WarriorRenderer(manager));
         ClientRegistry.registerKeyBinding(THROW);
         RenderingRegistry.registerEntityRenderingHandler(Weapons.THROWN.get(),
                 manager -> new SpriteRenderer<>(manager, Minecraft.getInstance().getItemRenderer(), 1.6F, true));

@@ -70,6 +70,11 @@ public final class WeaponTable {
         add("warhammer", Kind.BLUNT, 7, 1.25F, 2.8D, 13, false, 0.45F, true);
         add("cudgel", Kind.BLUNT, 5, 1.8F, 2.7D, 8, false, 0.45F, true);
         add("short_spear", Kind.CUT, 5, 1.5F, 4.0D, 11, false, 0.45F, false);
+        add("naugladur_hammer", Kind.BLUNT, 14, 0.8F, 3.4D, 22, true, 0.7F, false);
+        add("turin_hammer", Kind.BLUNT, 13, 0.85F, 3.5D, 20, true, 0.7F, false);
+        add("magni_axe", Kind.CHOP, 13, 0.9F, 3.5D, 20, true, 0.7F, false);
+        add("maximus_gladius", Kind.CUT, 8, 1.7F, 2.9D, 9, false, 0.55F, false);
+        add("tarim_sword", Kind.CUT, 12, 1.0F, 4.0D, 18, true, 0.7F, false);
     }
 
     private WeaponTable() {

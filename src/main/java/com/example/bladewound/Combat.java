@@ -58,6 +58,8 @@ public final class Combat {
     private static final float PAIR_BLOCK = 0.15F;
     private static final float HEAD_BONUS = 1.25F;
     private static final float COMBO_BONUS = 1.3F;
+    private static final UUID CALIPHATE_ID = UUID.fromString("5b0a1f4e-7a2d-4e4b-9d55-1c8e2f6a9b10");
+    private static final UUID CRUSADER_ID = UUID.fromString("9c3e7d21-44b0-4f0a-8f9e-2a6d5b1c7e42");
     private static final UUID PAIR_ID = UUID.fromString("0f2b2f6e-1c6d-4a57-9c0e-6d7f0c2b1a03");
 
     private static final UUID ARM_ID = UUID.fromString("0f2b2f6e-1c6d-4a57-9c0e-6d7f0c2b1a01");
@@ -570,6 +572,10 @@ public final class Combat {
         }
         if (entity instanceof PlayerEntity) {
             freeShieldHand((PlayerEntity) entity);
+            PlayerEntity wearer = (PlayerEntity) entity;
+            modifier(entity, Attributes.MOVEMENT_SPEED, CALIPHATE_ID, 0.1D, Army.fullSet(wearer, WarArmor.CALIPHATE));
+            modifier(entity, Attributes.KNOCKBACK_RESISTANCE, CRUSADER_ID, 0.3D,
+                    Army.fullSet(wearer, WarArmor.CRUSADER));
             modifier(entity, Attributes.ATTACK_SPEED, PAIR_ID, PAIR_SPEED, WeaponItem.paired(entity));
         }
         Body body = Body.of(entity);
@@ -585,6 +591,9 @@ public final class Combat {
         } else if (body.get("spent") > 0) {
             // Slow while the guard is up.
             float regen = entity.isUsingItem() ? REGEN * 0.3F : REGEN;
+            if (entity instanceof PlayerEntity && Army.fullSet((PlayerEntity) entity, WarArmor.CALIPHATE)) {
+                regen *= 1.25F;
+            }
             if (entity.hasEffect(Wounds.INSPIRED.get())) {
                 regen *= 1.8F;
             }

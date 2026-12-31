@@ -27,6 +27,7 @@ public final class BladeWound {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         Weapons.register(modBus);
         Wounds.register(modBus);
+        Army.register(modBus);
         SOUNDS.register(modBus);
         Network.register();
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, War.CONFIG);
