@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "IXI",
+  "I I",
+  "I I"
+ ],
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "X": {
+   "item": "minecraft:leather"
+  }
+ },
+ "result": {
+  "item": "bladewound:brigandine_leggings"
+ }
+}

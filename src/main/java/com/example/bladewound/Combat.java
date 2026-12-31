@@ -61,6 +61,7 @@ public final class Combat {
     private static final float HEAD_BONUS = 1.25F;
     private static final float COMBO_BONUS = 1.3F;
     private static final UUID CALIPHATE_ID = UUID.fromString("5b0a1f4e-7a2d-4e4b-9d55-1c8e2f6a9b10");
+    private static final UUID PLATE_ID = UUID.fromString("6c2b7a10-9d0e-4f57-a4c1-52b1f0e9a771");
     private static final UUID CRUSADER_ID = UUID.fromString("9c3e7d21-44b0-4f0a-8f9e-2a6d5b1c7e42");
     private static final UUID PAIR_ID = UUID.fromString("0f2b2f6e-1c6d-4a57-9c0e-6d7f0c2b1a03");
 
@@ -483,6 +484,11 @@ public final class Combat {
             }
             Fx.impact(target, ImpactMessage.TAKEN, event.getAmount() / 10.0F);
         }
+        WarArmor armour = WarArmor.over(target, part);
+        if (armour != null && attacker != null && attacker.getMainHandItem().getItem() instanceof WeaponItem) {
+            event.setAmount(event.getAmount()
+                    * armour.damage(((WeaponItem) attacker.getMainHandItem().getItem()).stats.kind));
+        }
         boolean covered = (part == Body.LEFT_LEG || part == Body.RIGHT_LEG) && holdsKite(target);
         if (!blocked && !covered) {
             body.damage(part, Math.round(event.getAmount() * 500.0F / Math.max(20.0F, target.getMaxHealth())));
@@ -543,19 +549,23 @@ public final class Combat {
     static void proc(ItemStack stack, LivingEntity target, int part) {
         Kind kind = ((WeaponItem) stack.getItem()).stats.kind;
         boolean player = target instanceof PlayerEntity;
+        WarArmor armour = WarArmor.over(target, part);
+        float cutLeft = armour == null ? 1 : armour.effect(Kind.CUT);
+        float bluntLeft = armour == null ? 1 : armour.effect(Kind.BLUNT);
+        float chopLeft = armour == null ? 1 : armour.effect(Kind.CHOP);
         // Each effect rolls on its own: a blueprint can add a second one.
-        if (target.getRandom().nextFloat() < (kind == Kind.CUT ? BLEED_CHANCE : 0) + Plans.sum(stack, Plans.BLEED)) {
+        if (target.getRandom().nextFloat() < ((kind == Kind.CUT ? BLEED_CHANCE : 0) + Plans.sum(stack, Plans.BLEED)) * cutLeft) {
             Wounds.bleed(target, part, player ? 400 : 160);
             tell(target, "bladewound.bleed_at", part);
         }
-        if (target.getRandom().nextFloat() < (kind == Kind.BLUNT ? FRACTURE_CHANCE : 0) + Plans.sum(stack, Plans.FRACT)) {
+        if (target.getRandom().nextFloat() < ((kind == Kind.BLUNT ? FRACTURE_CHANCE : 0) + Plans.sum(stack, Plans.FRACT)) * bluntLeft) {
             Wounds.fracture(target, part, player ? 2400 : 300);
             tell(target, "bladewound.broke_at", part);
             if (part == Body.HEAD) {
                 target.addEffect(new EffectInstance(Effects.CONFUSION, 120));
             }
         }
-        if (target.getRandom().nextFloat() < (kind == Kind.CHOP ? CRACK_CHANCE : 0) + Plans.sum(stack, Plans.CRACK)) {
+        if (target.getRandom().nextFloat() < ((kind == Kind.CHOP ? CRACK_CHANCE : 0) + Plans.sum(stack, Plans.CRACK)) * chopLeft) {
             Body.of(target).set("crack", 160);
         }
     }
@@ -631,6 +641,7 @@ public final class Combat {
             freeShieldHand((PlayerEntity) entity);
             PlayerEntity wearer = (PlayerEntity) entity;
             modifier(entity, Attributes.MOVEMENT_SPEED, CALIPHATE_ID, 0.1D, Army.fullSet(wearer, WarArmor.CALIPHATE));
+            modifier(entity, Attributes.MOVEMENT_SPEED, PLATE_ID, -0.08D, Army.fullSet(wearer, WarArmor.PLATE));
             modifier(entity, Attributes.KNOCKBACK_RESISTANCE, CRUSADER_ID, 0.3D,
                     Army.fullSet(wearer, WarArmor.CRUSADER));
             modifier(entity, Attributes.ATTACK_SPEED, PAIR_ID, PAIR_SPEED, WeaponItem.paired(entity));
@@ -653,6 +664,9 @@ public final class Combat {
             }
             if (body.broken(Body.TORSO)) {
                 regen *= 0.5F;
+            }
+            if (entity instanceof PlayerEntity && Army.fullSet((PlayerEntity) entity, WarArmor.GAMBESON)) {
+                regen *= 1.25F;
             }
             if (entity.hasEffect(Wounds.INSPIRED.get())) {
                 regen *= 1.8F;

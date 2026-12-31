@@ -33,6 +33,7 @@ public final class BladeWound {
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, War.CONFIG);
         MinecraftForge.EVENT_BUS.register(new War());
         MinecraftForge.EVENT_BUS.register(new Combat());
+        MinecraftForge.EVENT_BUS.register(new ClassMessage.Login());
         // A plain check: the server must never even look at the client classes.
         if (FMLEnvironment.dist == Dist.CLIENT) {
             ClientSetup.init();

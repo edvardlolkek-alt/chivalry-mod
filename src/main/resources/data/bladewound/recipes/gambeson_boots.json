@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "X X",
+  "I I"
+ ],
+ "key": {
+  "I": {
+   "item": "minecraft:white_wool"
+  },
+  "X": {
+   "item": "minecraft:string"
+  }
+ },
+ "result": {
+  "item": "bladewound:gambeson_boots"
+ }
+}

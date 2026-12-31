@@ -4,6 +4,8 @@ import java.util.Arrays;
 
 /** What the server last said about our own body. */
 public final class ClientState {
+    /** Index in ClassMessage.CLASSES, or -1. */
+    public static int playerClass = -1;
     static final byte[] HEALTH = new byte[6];
     static int flags;
     static int stamina = 100;
@@ -20,6 +22,7 @@ public final class ClientState {
     }
 
     static void reset() {
+        playerClass = -1;
         Arrays.fill(HEALTH, (byte) 100);
         flags = 0;
         stamina = 100;

@@ -22,6 +22,9 @@ public final class ClientSetup {
     static final KeyBinding THROW = new KeyBinding("key.bladewound.throw", GLFW.GLFW_KEY_G,
             "itemGroup.bladewound");
 
+    static final KeyBinding CLASSES = new KeyBinding("key.bladewound.classes", GLFW.GLFW_KEY_M,
+            "itemGroup.bladewound");
+
     private ClientSetup() {
     }
 
@@ -33,6 +36,7 @@ public final class ClientSetup {
 
     private static void setup(FMLClientSetupEvent event) {
         ClientRegistry.registerKeyBinding(DODGE);
+        ClientRegistry.registerKeyBinding(CLASSES);
         RenderingRegistry.registerEntityRenderingHandler(Army.CRUSADER.get(), manager -> new WarriorRenderer(manager));
         RenderingRegistry.registerEntityRenderingHandler(Army.SARACEN.get(), manager -> new WarriorRenderer(manager));
         ClientRegistry.registerKeyBinding(THROW);

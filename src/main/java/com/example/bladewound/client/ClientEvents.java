@@ -21,6 +21,10 @@ import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.player.ClientPlayerEntity;
 import net.minecraft.util.Hand;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.item.ArmorItem;
+import com.example.bladewound.BladeWound;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.RayTraceContext;
 import net.minecraft.util.text.ITextComponent;
@@ -208,6 +212,18 @@ public final class ClientEvents {
     }
 
     @SubscribeEvent
+    public void onClassKey(TickEvent.ClientTickEvent event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (event.phase == TickEvent.Phase.START && minecraft.player != null) {
+            while (ClientSetup.CLASSES.consumeClick()) {
+                if (minecraft.screen == null) {
+                    minecraft.setScreen(new ClassScreen());
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
     public void onDodge(TickEvent.ClientTickEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientPlayerEntity player = minecraft.player;
@@ -257,6 +273,7 @@ public final class ClientEvents {
     /** Vanilla's "in main hand" block repeats our own stat lines, so it is removed. */
     @SubscribeEvent
     public void onTooltip(ItemTooltipEvent event) {
+        armourHint(event);
         if (!(event.getItemStack().getItem() instanceof WeaponItem)) {
             return;
         }
@@ -269,6 +286,22 @@ public final class ClientEvents {
                     lines.remove(i - 1);
                 }
                 return;
+            }
+        }
+    }
+
+    private static void armourHint(ItemTooltipEvent event) {
+        ResourceLocation id = event.getItemStack().getItem().getRegistryName();
+        if (id == null || !id.getNamespace().equals(BladeWound.MOD_ID) || !(event.getItemStack().getItem() instanceof ArmorItem)) {
+            return;
+        }
+        String set = id.getPath().substring(0, id.getPath().indexOf('_'));
+        if (set.equals("plate") || set.equals("brigandine") || set.equals("gambeson")) {
+            event.getToolTip().add(new TranslationTextComponent("bladewound.armor." + set).withStyle(TextFormatting.GOLD));
+            event.getToolTip().add(new TranslationTextComponent("bladewound.armor.part").withStyle(TextFormatting.GRAY));
+            if (!set.equals("brigandine")) {
+                event.getToolTip().add(new TranslationTextComponent("bladewound.armor." + set + ".set")
+                        .withStyle(TextFormatting.GRAY));
             }
         }
     }

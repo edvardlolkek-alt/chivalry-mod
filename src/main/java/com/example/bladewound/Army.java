@@ -47,6 +47,16 @@ public final class Army {
         }
     }
 
+    static {
+        for (WarArmor material : new WarArmor[]{WarArmor.PLATE, WarArmor.BRIGANDINE, WarArmor.GAMBESON}) {
+            for (int i = 0; i < PIECES.length; i++) {
+                EquipmentSlotType slot = ARMOR_SLOTS[i];
+                ITEMS.register(material.name().toLowerCase(java.util.Locale.ROOT) + "_" + PIECES[i],
+                        () -> new ArmorItem(material, slot, new Item.Properties().tab(Weapons.GROUP)));
+            }
+        }
+    }
+
     private Army() {
     }
 
