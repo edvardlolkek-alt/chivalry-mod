@@ -22,6 +22,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.player.ClientPlayerEntity;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.RayTraceContext;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
@@ -38,6 +39,13 @@ import java.util.Optional;
 public final class ClientEvents {
 
     private int dodgeWait;
+    /** Ticks left in which an early click still turns into a swing. */
+    private int queued;
+    private static final int BUFFER = 8;
+    /** What is under the crosshair now, for the hint; aimPart is -1 with nothing there. */
+    private int aimPart = -1;
+    private double aimDistance;
+    private boolean aimNear;
 
     private static boolean ready(ClientPlayerEntity player) {
         return player.getAttackStrengthScale(0.0F) >= 0.95F;
@@ -54,8 +62,7 @@ public final class ClientEvents {
         if (!event.isAttack() || player == null || !(player.getMainHandItem().getItem() instanceof WeaponItem)) {
             return;
         }
-        double reach = Plans.reach(player.getMainHandItem());
-        Entity target = aimed(player, reach);
+        Entity target = aimed(player, Plans.reach(player.getMainHandItem()));
         if (target == null && minecraft.hitResult != null
                 && minecraft.hitResult.getType() == RayTraceResult.Type.BLOCK) {
             return;
@@ -63,19 +70,65 @@ public final class ClientEvents {
         event.setCanceled(true);
         event.setSwingHand(false);
         if (ready(player)) {
-            float cost = Combat.swingCost(player);
-            if (ClientState.stamina < Math.floor(cost)) {
-                player.displayClientMessage(new TranslationTextComponent("bladewound.tired"), true);
-                return;
-            }
-            // Spent here at once so a second click cannot slip in before the server answers.
-            ClientState.stamina -= Math.round(cost);
-            swing(player, target);
+            strike(player);
+        } else {
+            queued = BUFFER;
         }
     }
 
+    private void strike(ClientPlayerEntity player) {
+        queued = 0;
+        float cost = Combat.swingCost(player);
+        if (ClientState.stamina < Math.floor(cost)) {
+            player.displayClientMessage(new TranslationTextComponent("bladewound.tired"), true);
+            return;
+        }
+        // Spent here at once so a second click cannot slip in before the server answers.
+        ClientState.stamina -= Math.round(cost);
+        swing(player, aimed(player, Plans.reach(player.getMainHandItem())));
+    }
+
+    /** Delivers a buffered swing and looks at what is under the crosshair. */
+    @SubscribeEvent
+    public void onAim(TickEvent.ClientTickEvent event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        ClientPlayerEntity player = minecraft.player;
+        if (event.phase != TickEvent.Phase.END || player == null) {
+            return;
+        }
+        aimPart = -1;
+        if (!(player.getMainHandItem().getItem() instanceof WeaponItem)) {
+            queued = 0;
+            return;
+        }
+        if (queued > 0) {
+            queued--;
+            if (minecraft.screen == null && !player.isUsingItem() && ClientState.down == 0 && ready(player)) {
+                strike(player);
+            }
+        }
+        double reach = Plans.reach(player.getMainHandItem());
+        Entity target = aimed(player, reach + 2.5D);
+        if (target instanceof LivingEntity) {
+            Vector3d eye = player.getEyePosition(1.0F);
+            AxisAlignedBB box = hitBox((LivingEntity) target);
+            aimDistance = box.contains(eye) ? 0 : box.clip(eye, eye.add(player.getViewVector(1.0F).scale(reach + 3)))
+                    .map(eye::distanceTo).orElse(reach + 2.5D);
+            aimNear = aimDistance <= reach;
+            aimPart = Combat.partAt((LivingEntity) target, eye, player.getViewVector(1.0F));
+        }
+    }
+
+    /** A little wider than the body, so the arms of the model can be aimed at. */
+    private static AxisAlignedBB hitBox(LivingEntity entity) {
+        return entity.getBoundingBox().inflate(0.2D, 0.05D, 0.2D);
+    }
+
     private static void swing(ClientPlayerEntity player, Entity target) {
-        Network.sendToServer(new AttackMessage(target == null ? -1 : target.getId(), false));
+        Network.sendToServer(new AttackMessage(target == null ? -1 : target.getId(), false,
+                target instanceof LivingEntity
+                        ? Combat.partAt((LivingEntity) target, player.getEyePosition(1.0F), player.getViewVector(1.0F))
+                        : 0));
         SwingAnim.start((float) Plans.speed(player.getMainHandItem()));
         player.swing(Hand.MAIN_HAND);
         player.resetAttackStrengthTicker();
@@ -85,14 +138,16 @@ public final class ClientEvents {
     private static Entity aimed(ClientPlayerEntity player, double reach) {
         Vector3d eye = player.getEyePosition(1.0F);
         Vector3d end = eye.add(player.getViewVector(1.0F).scale(reach));
-        RayTraceResult block = player.pick(reach, 1.0F, false);
+        // Only solid blocks stop a blade: grass and flowers must not eat the swing.
+        RayTraceResult block = player.level.clip(new RayTraceContext(eye, end, RayTraceContext.BlockMode.COLLIDER,
+                RayTraceContext.FluidMode.NONE, player));
         double best = block.getType() == RayTraceResult.Type.BLOCK
                 ? block.getLocation().distanceToSqr(eye) : reach * reach;
         Entity found = null;
         for (LivingEntity entity : player.level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(reach + 1.0D),
                 other -> other != player && other.isAlive() && other.isPickable() && !other.isSpectator())) {
-            AxisAlignedBB box = entity.getBoundingBox().inflate(entity.getPickRadius());
+            AxisAlignedBB box = hitBox(entity);
             Optional<Vector3d> hit = box.clip(eye, end);
             double distance = box.contains(eye) ? 0 : hit.map(eye::distanceToSqr).orElse(Double.MAX_VALUE);
             if (distance <= best) {
@@ -115,7 +170,7 @@ public final class ClientEvents {
         Item using = player.getUseItem().getItem();
         if (using instanceof BwShieldItem) {
             while (minecraft.options.keyAttack.consumeClick()) {
-                Network.sendToServer(new AttackMessage(-1, true));
+                Network.sendToServer(new AttackMessage(-1, true, 0));
             }
         } else if (using instanceof WeaponItem) {
             // A raised weapon cannot strike: clicks are thrown away.
@@ -234,6 +289,9 @@ public final class ClientEvents {
         MatrixStack matrix = event.getMatrixStack();
         int width = minecraft.getWindow().getGuiScaledWidth();
         int height = minecraft.getWindow().getGuiScaledHeight();
+        if (aimPart >= 0 && player.getMainHandItem().getItem() instanceof WeaponItem) {
+            Hud.aim(minecraft, matrix, width, height, aimPart, aimDistance, aimNear);
+        }
         Hud.doll(minecraft, matrix, height);
         Hud.bars(minecraft, matrix, width, height);
         Hud.war(minecraft, matrix, width, height);

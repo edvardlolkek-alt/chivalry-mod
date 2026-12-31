@@ -11,6 +11,8 @@ import java.util.function.Supplier;
 /** The player's own injuries, for the health doll. */
 public final class DollMessage {
     public static final int BLEEDING = 1 << 6, CRACKED = 1 << 7, COUNTER = 1 << 8;
+    /** Six bits from here: which parts bleed. */
+    public static final int CUT_SHIFT = 9;
 
     private final byte[] health;
     private final int flags;

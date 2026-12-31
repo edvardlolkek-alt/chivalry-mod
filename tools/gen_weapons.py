@@ -57,19 +57,19 @@ w('tarim_sword','Sword of Khal-Tarim','Меч Кхал-Тарима','CUT',2,'b'
 # damage, attacks per second, reach (blocks), stamina per swing.
 # Rules of thumb: damage x speed is about 9 one-handed and 10 two-handed; long reach costs some of it.
 STATS = {
- 'knife':(4,2.4,2.4,6), 'dagger':(4,2.2,2.6,6), 'katar':(5,2.0,2.5,8), 'cudgel':(5,1.8,2.7,8),
- 'hatchet':(5,1.8,2.7,8), 'short_sword':(5,1.8,2.8,8), 'arming_sword':(6,1.6,3.0,10), 'falchion':(7,1.35,3.0,12),
- 'cavalry_sword':(6,1.5,3.3,11), 'rapier':(5,1.8,3.4,9), 'hand_axe':(7,1.3,2.9,12), 'war_pick':(7,1.2,2.9,12),
- 'mace':(7,1.25,2.9,12), 'morning_star':(8,1.1,2.9,14), 'warhammer':(7,1.25,2.8,13), 'short_spear':(5,1.5,4.0,11),
- 'longsword':(8,1.35,3.5,13), 'messer':(9,1.2,3.4,14), 'greatsword':(11,0.95,3.8,18),
- 'highland_sword':(13,0.75,4.1,22), 'dane_axe':(9,1.2,3.5,15), 'battle_axe':(11,1.0,3.2,18),
- 'war_axe':(10,1.1,3.4,16), 'executioners_axe':(13,0.8,3.6,22), 'halberd':(10,0.95,4.2,18),
- 'glaive':(8,1.2,4.0,14), 'poleaxe':(9,1.1,3.7,15), 'polehammer':(9,1.05,3.8,16), 'spear':(7,1.2,4.5,13),
- 'goedendag':(9,1.1,3.6,15), 'maul':(15,0.65,3.2,26), 'heavy_mace':(10,1.05,3.3,17),
- 'two_handed_hammer':(11,0.95,3.4,18), 'war_club':(8,1.3,3.5,13), 'quarterstaff':(6,1.7,3.6,9),
- 'sledgehammer':(12,0.75,3.0,22), 'shovel':(6,1.4,3.0,10),
- 'naugladur_hammer':(14,0.8,3.4,22), 'turin_hammer':(13,0.85,3.5,20), 'magni_axe':(13,0.9,3.5,20),
- 'maximus_gladius':(8,1.7,2.9,9), 'tarim_sword':(12,1.0,4.0,18),
+ 'knife':(4,2.4,2.1,6), 'dagger':(4,2.2,2.3,6), 'katar':(5,2.0,2.3,8), 'cudgel':(5,1.8,2.6,8),
+ 'hatchet':(5,1.8,2.6,8), 'short_sword':(5,1.8,2.7,8), 'arming_sword':(6,1.6,3.2,10), 'falchion':(7,1.35,3.1,12),
+ 'cavalry_sword':(6,1.5,3.7,11), 'rapier':(5,1.8,3.9,9), 'hand_axe':(7,1.3,2.9,12), 'war_pick':(7,1.2,3.0,12),
+ 'mace':(7,1.25,3.0,12), 'morning_star':(8,1.1,3.1,14), 'warhammer':(7,1.25,2.9,13), 'short_spear':(5,1.5,4.6,11),
+ 'longsword':(8,1.35,3.9,13), 'messer':(9,1.2,3.7,14), 'greatsword':(11,0.95,4.5,18),
+ 'highland_sword':(13,0.75,5.0,22), 'dane_axe':(9,1.2,4.2,15), 'battle_axe':(11,1.0,3.6,18),
+ 'war_axe':(10,1.1,3.8,16), 'executioners_axe':(13,0.8,4.0,22), 'halberd':(10,0.95,5.0,18),
+ 'glaive':(8,1.2,4.8,14), 'poleaxe':(9,1.1,4.3,15), 'polehammer':(9,1.05,4.4,16), 'spear':(7,1.2,5.5,13),
+ 'goedendag':(9,1.1,4.1,15), 'maul':(15,0.65,3.5,26), 'heavy_mace':(10,1.05,3.6,17),
+ 'two_handed_hammer':(11,0.95,3.8,18), 'war_club':(8,1.3,4.0,13), 'quarterstaff':(6,1.7,4.3,9),
+ 'sledgehammer':(12,0.75,3.3,22), 'shovel':(6,1.4,3.3,10),
+ 'naugladur_hammer':(14,0.8,3.9,22), 'turin_hammer':(13,0.85,4.0,20), 'magni_axe':(13,0.9,4.1,20),
+ 'maximus_gladius':(8,1.7,2.9,9), 'tarim_sword':(12,1.0,4.7,18),
 }
 TINY = {'knife', 'dagger', 'katar'}
 # light one-handed weapons that can be held in both hands at once

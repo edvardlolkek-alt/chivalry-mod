@@ -5,6 +5,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.potion.Effect;
 import net.minecraft.potion.EffectInstance;
 import net.minecraft.potion.EffectType;
+import net.minecraft.potion.Effects;
 import net.minecraft.util.DamageSource;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.RegistryObject;
@@ -77,7 +78,9 @@ public final class Wounds {
     }
 
     /** A second cut while bleeding makes it run faster. */
-    static void bleed(LivingEntity target, int ticks) {
+    static void bleed(LivingEntity target, int part, int ticks) {
+        Body body = Body.of(target);
+        body.set("cuts", (target.hasEffect(BLEEDING.get()) ? body.get("cuts") : 0) | 1 << part);
         int amplifier = target.hasEffect(BLEEDING.get()) ? 1 : 0;
         target.addEffect(new EffectInstance(BLEEDING.get(), ticks, amplifier, false, true, true));
     }
@@ -87,5 +90,7 @@ public final class Wounds {
         int bones = target.hasEffect(FRACTURE.get()) ? body.get("bones") : 0;
         body.set("bones", bones | 1 << part);
         target.addEffect(new EffectInstance(FRACTURE.get(), ticks, 0, false, false, true));
+        // The shock of a breaking bone: Slowness III for four seconds.
+        target.addEffect(new EffectInstance(Effects.MOVEMENT_SLOWDOWN, 80, 2));
     }
 }

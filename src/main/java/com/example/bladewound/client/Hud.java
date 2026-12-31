@@ -101,6 +101,15 @@ final class Hud {
         }
     }
 
+    /** Under the crosshair: the part you would hit, or that the enemy is still too far. */
+    static void aim(Minecraft minecraft, MatrixStack matrix, int width, int height, int part, double distance,
+                    boolean near) {
+        String metres = String.format("%.1f", distance);
+        String text = near ? I18n.get("bladewound.part." + part) + "  " + metres : I18n.get("bladewound.far", metres);
+        centered(minecraft, matrix, text, width / 2, height / 2 + 10,
+                !near ? 0x9A9A9A : part == 0 ? 0xFFC830 : 0x7CE87C);
+    }
+
     /** How many bandages or tinctures you carry. */
     private static void supply(Minecraft minecraft, MatrixStack matrix, int x, int y, boolean tincture,
                                boolean needed) {
@@ -141,11 +150,13 @@ final class Hud {
             }
         }
         if (bleeding) {
-            // Falling drops.
-            for (int i = 0; i < 3; i++) {
-                int fall = (int) ((now / 45 + i * 11) % 34);
-                sprite(minecraft, matrix, x + 2 + i * 10, y + 16 + fall, 24, 64, 11, 11,
-                        (255 - fall * 6) << 24 | 0xFFFFFF);
+            for (int i = 0; i < PARTS.length; i++) {
+                if ((ClientState.flags & 1 << DollMessage.CUT_SHIFT + i) != 0) {
+                    int[] p = PARTS[i];
+                    int fall = (int) ((now / 60 + i * 5) % 14);
+                    sprite(minecraft, matrix, x + p[3] + p[1] / 2 - 5, y + p[4] + p[2] / 2 - 5 + fall, 24, 64, 11, 11,
+                            (255 - fall * 14) << 24 | 0xFFFFFF);
+                }
             }
         }
         int status = x - 2;

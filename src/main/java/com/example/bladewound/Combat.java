@@ -1,5 +1,7 @@
 package com.example.bladewound;
 
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.RayTraceContext;
 import net.minecraft.entity.LivingEntity;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -87,13 +89,51 @@ public final class Combat {
     public void onAttack(AttackEntityEvent event) {
         PlayerEntity player = event.getPlayer();
         if (!player.level.isClientSide && player.getMainHandItem().getItem() instanceof WeaponItem
-                && player.getAttackStrengthScale(0.5F) < 0.9F) {
+                && player.getAttackStrengthScale(0.5F) < EARLY) {
             event.setCanceled(true);
         }
     }
 
     /** One swing: pays stamina, then hits if the target is within this weapon's reach. */
-    static void swing(ServerPlayerEntity player, int targetId) {
+    /** How recovered the server wants a weapon to be. Lower than the client, so lag costs no hits. */
+    private static final float EARLY = 0.7F;
+
+    /** Which part of the target the view ray points at: the same maths for the hit and for the hint on screen. */
+    public static int partAt(LivingEntity target, Vector3d eye, Vector3d look) {
+        double height = Math.max(0.1D, target.getBbHeight());
+        double top = target.getY() + height;
+        AxisAlignedBB box = target.getBoundingBox().inflate(0.2D, 0.05D, 0.2D);
+        Optional<Vector3d> entry = box.clip(eye, eye.add(look.scale(8.0D)));
+        if (entry.isPresent() && entry.get().y >= box.maxY - 0.01D) {
+            return Body.HEAD;
+        }
+        double flat = look.x * look.x + look.z * look.z;
+        // The point of the ray nearest to the middle of the body: that is what the crosshair covers.
+        double t = flat < 1.0E-4D ? 0
+                : ((target.getX() - eye.x) * look.x + (target.getZ() - eye.z) * look.z) / flat;
+        double share = flat < 1.0E-4D ? (look.y < 0 ? 1 : 0) : (Math.min(top, eye.y + look.y * t) - target.getY()) / height;
+        double yaw = Math.toRadians(target.yBodyRot);
+        // Towards the target's right hand.
+        double rightX = -Math.cos(yaw);
+        double rightZ = -Math.sin(yaw);
+        double side = (eye.x + look.x * t - target.getX()) * rightX + (eye.z + look.z * t - target.getZ()) * rightZ;
+        double across = flat < 1.0E-4D ? 0 : (look.x * rightX + look.z * rightZ) / Math.sqrt(flat);
+        if (share > 0.74D) {
+            return Body.HEAD;
+        }
+        // Seen from the side, the near arm and leg are in front.
+        boolean sideways = Math.abs(across) > 0.75D;
+        boolean right = sideways ? across < 0 : side > 0;
+        if (share < 0.38D) {
+            return right ? Body.RIGHT_LEG : Body.LEFT_LEG;
+        }
+        if (sideways ? share > 0.5D : Math.abs(side) > target.getBbWidth() * 0.36D) {
+            return right ? Body.RIGHT_ARM : Body.LEFT_ARM;
+        }
+        return Body.TORSO;
+    }
+
+    static void swing(ServerPlayerEntity player, int targetId, int aim) {
         ItemStack stack = player.getMainHandItem();
         if (!(stack.getItem() instanceof WeaponItem) || player.getAttackStrengthScale(0.5F) < 0.9F
                 || player.isUsingItem() || War.helpless(player)) {
@@ -111,10 +151,14 @@ public final class Combat {
         Fx.trail(player, SwingStyle.of((WeaponItem) stack.getItem()), Plans.reach(stack));
         Entity target = targetId < 0 ? null : player.level.getEntity(targetId);
         if (target instanceof LivingEntity && target != player && target.isAlive() && target.isAttackable()
-                && player.canSee(target) && distance(player, target) <= Plans.reach(stack) + 0.75D) {
+                && visible(player, target) && distance(player, target) <= Plans.reach(stack) + 1.25D) {
+            body.set("aimAt", target.getId());
+            body.set("aim", Math.max(0, Math.min(Body.PARTS - 1, aim)) + 1);
+            body.set("charge", Math.round(player.getAttackStrengthScale(0.5F) * 100));
             // Our own cooldown already stops spam, so quick weapons must not lose hits to the hurt pause.
             target.invulnerableTime = 0;
             player.attack(target);
+            body.set("aim", 0);
         } else {
             player.resetAttackStrengthTicker();
         }
@@ -176,6 +220,13 @@ public final class Combat {
         if (!player.isCreative()) {
             stack.shrink(1);
         }
+    }
+
+    /** Eyes or the middle of the body: a target half behind a wall can still be hit. */
+    private static boolean visible(PlayerEntity player, Entity target) {
+        return player.canSee(target) || player.level.clip(new RayTraceContext(player.getEyePosition(1.0F),
+                target.getBoundingBox().getCenter(), RayTraceContext.BlockMode.COLLIDER,
+                RayTraceContext.FluidMode.NONE, player)).getType() == RayTraceResult.Type.MISS;
     }
 
     private static double distance(PlayerEntity player, Entity target) {
@@ -400,6 +451,11 @@ public final class Combat {
 
         if (attacker instanceof PlayerEntity) {
             Body own = Body.of(attacker);
+            if (own.get("aim") > 0 && own.get("charge") < 100) {
+                // A swing accepted early because of lag is not weakened for it.
+                float charge = own.get("charge") / 100.0F;
+                event.setAmount(event.getAmount() / (0.2F + charge * charge * 0.8F));
+            }
             if (own.get("counter") > 0) {
                 own.set("counter", 0);
                 // Added after armour, so it is pure damage.
@@ -489,16 +545,25 @@ public final class Combat {
         boolean player = target instanceof PlayerEntity;
         // Each effect rolls on its own: a blueprint can add a second one.
         if (target.getRandom().nextFloat() < (kind == Kind.CUT ? BLEED_CHANCE : 0) + Plans.sum(stack, Plans.BLEED)) {
-            Wounds.bleed(target, player ? 400 : 160);
+            Wounds.bleed(target, part, player ? 400 : 160);
+            tell(target, "bladewound.bleed_at", part);
         }
         if (target.getRandom().nextFloat() < (kind == Kind.BLUNT ? FRACTURE_CHANCE : 0) + Plans.sum(stack, Plans.FRACT)) {
             Wounds.fracture(target, part, player ? 2400 : 300);
+            tell(target, "bladewound.broke_at", part);
             if (part == Body.HEAD) {
                 target.addEffect(new EffectInstance(Effects.CONFUSION, 120));
             }
         }
         if (target.getRandom().nextFloat() < (kind == Kind.CHOP ? CRACK_CHANCE : 0) + Plans.sum(stack, Plans.CRACK)) {
             Body.of(target).set("crack", 160);
+        }
+    }
+
+    private static void tell(LivingEntity target, String key, int part) {
+        if (target instanceof PlayerEntity) {
+            ((PlayerEntity) target).displayClientMessage(
+                    new TranslationTextComponent(key, new TranslationTextComponent("bladewound.part." + part)), true);
         }
     }
 
@@ -509,37 +574,29 @@ public final class Combat {
                 ? (LivingEntity) source.getEntity() : null;
     }
 
-    /** Where the attacker was aiming; arrows use where they are. Otherwise a random part. */
+    /** Where the attacker was aiming; arrows use where they are. Mobs hit a random part. */
     private static int hitPart(DamageSource source, LivingEntity target) {
-        Vector3d point = null;
         LivingEntity attacker = meleeAttacker(source);
         if (attacker instanceof PlayerEntity) {
-            Vector3d eye = attacker.getEyePosition(1.0F);
-            Optional<Vector3d> hit = target.getBoundingBox().inflate(0.1D)
-                    .clip(eye, eye.add(attacker.getViewVector(1.0F).scale(6.0D)));
-            point = hit.orElse(null);
-        } else if (attacker == null && source.getDirectEntity() != null) {
-            point = source.getDirectEntity().position();
+            Body own = Body.of(attacker);
+            if (own.get("aim") > 0 && own.get("aimAt") == target.getId()) {
+                return own.get("aim") - 1;
+            }
         }
-        if (point == null) {
-            int[] parts = {Body.HEAD, Body.TORSO, Body.TORSO, Body.TORSO, Body.LEFT_ARM, Body.RIGHT_ARM,
-                    Body.LEFT_LEG, Body.RIGHT_LEG};
-            return parts[target.getRandom().nextInt(parts.length)];
+        Entity direct = source.getDirectEntity();
+        if (attacker == null && direct != null) {
+            double share = (direct.getY() - target.getY()) / Math.max(0.1D, target.getBbHeight());
+            if (share > 0.74D) {
+                return Body.HEAD;
+            }
+            if (share < 0.38D) {
+                return target.getRandom().nextBoolean() ? Body.RIGHT_LEG : Body.LEFT_LEG;
+            }
+            return Body.TORSO;
         }
-        double height = (point.y - target.getY()) / Math.max(0.1D, target.getBbHeight());
-        double yaw = Math.toRadians(target.yBodyRot);
-        // Positive towards the target's right hand.
-        double side = -(point.x - target.getX()) * Math.cos(yaw) - (point.z - target.getZ()) * Math.sin(yaw);
-        if (height > 0.75D) {
-            return Body.HEAD;
-        }
-        if (height < 0.4D) {
-            return side > 0 ? Body.RIGHT_LEG : Body.LEFT_LEG;
-        }
-        if (Math.abs(side) > target.getBbWidth() * 0.25D) {
-            return side > 0 ? Body.RIGHT_ARM : Body.LEFT_ARM;
-        }
-        return Body.TORSO;
+        int[] parts = {Body.HEAD, Body.TORSO, Body.TORSO, Body.TORSO, Body.LEFT_ARM, Body.RIGHT_ARM,
+                Body.LEFT_LEG, Body.RIGHT_LEG};
+        return parts[target.getRandom().nextInt(parts.length)];
     }
 
     @SubscribeEvent
@@ -593,6 +650,9 @@ public final class Combat {
             float regen = entity.isUsingItem() ? REGEN * 0.3F : REGEN;
             if (entity instanceof PlayerEntity && Army.fullSet((PlayerEntity) entity, WarArmor.CALIPHATE)) {
                 regen *= 1.25F;
+            }
+            if (body.broken(Body.TORSO)) {
+                regen *= 0.5F;
             }
             if (entity.hasEffect(Wounds.INSPIRED.get())) {
                 regen *= 1.8F;
@@ -666,18 +726,21 @@ public final class Combat {
             }
         }
         flags |= player.hasEffect(Wounds.BLEEDING.get()) ? DollMessage.BLEEDING : 0;
+        if (player.hasEffect(Wounds.BLEEDING.get())) {
+            flags |= body.get("cuts") << DollMessage.CUT_SHIFT;
+        }
         flags |= body.get("crack") > 0 ? DollMessage.CRACKED : 0;
         flags |= body.get("counter") > 0 ? DollMessage.COUNTER : 0;
         long signature = flags;
         for (byte value : health) {
-            signature = signature * 128 + value;
+            signature = signature * 131 + value;
         }
         int stamina = Math.round(stamina(body));
-        signature = signature * 128 + stamina;
+        signature = signature * 131 + stamina;
         int down = (body.get("down") + 19) / 20;
         int revive = body.get("revive") * 100 / 80;
         int captive = (body.get("captive") + 19) / 20;
-        signature = ((signature * 1024 + down) * 128 + revive) * 16384 + captive;
+        signature = ((signature * 1031 + down) * 131 + revive) * 16411 + captive;
         Long last = sent.put(player, signature);
         if (last == null || last != signature) {
             Network.sendTo(player, new DollMessage(health, flags, stamina, down, revive, captive));
