@@ -4,7 +4,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="bladewound"
-version="0.14.0"
+version="0.14.1"
 displayName="Blade & Wound"
 description='''Weapon cooldowns, sword blocking, a health doll and injuries.'''
 

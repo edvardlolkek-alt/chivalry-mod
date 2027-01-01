@@ -109,8 +109,9 @@ def sheet(path, parts):
     img.save(path)
 
 M = f'{A}/textures/models/armor'
-sheet(f'{M}/crusader_layer_1.png', [(HEAD, helm_c), (BODY, body_c), (ARM, arm_c), (LEG, boots_c)])
-sheet(f'{M}/crusader_layer_2.png', [(LEG, legs_c), (BODY, waist(LEATHER, GOLD))])
+# the crusader wears hand-made art: the vanilla part of a 256 x 256 sheet, at twice the vanilla detail
+for layer in (1, 2):
+    Image.open(f'tools/art/crusader_layer_{layer}.png').save(f'{M}/crusader_layer_{layer}.png')
 sheet(f'{M}/caliphate_layer_1.png', [(HEAD, helm_s), (HAT, turban), (BODY, body_s), (ARM, arm_s), (LEG, boots_s)])
 sheet(f'{M}/caliphate_layer_2.png', [(LEG, legs_s), (BODY, waist(CROSS, GOLD))])
 
