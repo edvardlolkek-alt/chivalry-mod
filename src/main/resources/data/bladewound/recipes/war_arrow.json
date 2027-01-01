@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "F",
+  "S",
+  "E"
+ ],
+ "key": {
+  "F": {
+   "item": "minecraft:flint"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "E": {
+   "item": "minecraft:feather"
+  }
+ },
+ "result": {
+  "item": "bladewound:war_arrow"
+ }
+}

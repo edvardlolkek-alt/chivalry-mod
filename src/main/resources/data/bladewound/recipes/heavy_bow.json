@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " LT",
+  "I T",
+  " LT"
+ ],
+ "key": {
+  "L": {
+   "tag": "minecraft:logs"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "T": {
+   "item": "minecraft:string"
+  }
+ },
+ "result": {
+  "item": "bladewound:heavy_bow"
+ }
+}

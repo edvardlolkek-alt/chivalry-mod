@@ -41,7 +41,32 @@ public final class Weapons {
     public static final RegistryObject<Item> ROPE =
             ITEMS.register("rope", () -> new Item(new Item.Properties().tab(Weapons.GROUP).stacksTo(16)));
 
+    public static final RegistryObject<EntityType<BwArrowEntity>> ARROW = ENTITIES.register("arrow",
+            () -> EntityType.Builder.<BwArrowEntity>of(BwArrowEntity::new, EntityClassification.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(4).updateInterval(20).build("arrow"));
+    public static final RegistryObject<Item> WAR_ARROW = ITEMS.register("war_arrow",
+            () -> new BwArrowItem(new Item.Properties().tab(Weapons.GROUP), false));
+    public static final RegistryObject<Item> BOLT = ITEMS.register("bolt",
+            () -> new BwArrowItem(new Item.Properties().tab(Weapons.GROUP), true));
+    public static final RegistryObject<Item> WAR_BOW = ITEMS.register("war_bow",
+            () -> new BwBowItem(new Item.Properties().tab(Weapons.GROUP).durability(384), 1.0F, 2.0D));
+    public static final RegistryObject<Item> HEAVY_BOW = ITEMS.register("heavy_bow",
+            () -> new BwBowItem(new Item.Properties().tab(Weapons.GROUP).durability(480), 1.6F, 3.0D));
+    public static final RegistryObject<Item> CROSSBOW = ITEMS.register("war_crossbow",
+            () -> new BwCrossbowItem(new Item.Properties().tab(Weapons.GROUP).durability(326), 1.1F, 2.2D));
+    public static final RegistryObject<Item> HEAVY_CROSSBOW = ITEMS.register("heavy_crossbow",
+            () -> new BwCrossbowItem(new Item.Properties().tab(Weapons.GROUP).durability(420), 2.2F, 3.3D));
+
     static {
+        // Properties, kind, thrown damage, speed, spread, pause, stamina, melee damage and speed, classes.
+        ITEMS.register("javelin", () -> new ThrowingItem(new Item.Properties().tab(GROUP).stacksTo(5),
+                Kind.CUT, 10, 2.0F, 0.5F, 24, 14, 6, 1.3D, "archer"));
+        ITEMS.register("throwing_axe", () -> new ThrowingItem(new Item.Properties().tab(GROUP).stacksTo(3),
+                Kind.CHOP, 11, 1.4F, 1.0F, 28, 16, 6, 1.2D, "archer", "knight"));
+        ITEMS.register("throwing_knife", () -> new ThrowingItem(new Item.Properties().tab(GROUP).stacksTo(8),
+                Kind.CUT, 4, 2.0F, 1.2F, 8, 6, 3, 2.2D, "vanguard", "knight"));
+        ITEMS.register("mallet", () -> new ThrowingItem(new Item.Properties().tab(GROUP).stacksTo(4),
+                Kind.BLUNT, 7, 1.3F, 1.0F, 22, 12, 5, 1.2D, "vanguard"));
         ITEMS.register("war_horn", () -> new HornItem(new Item.Properties().tab(GROUP)));
         ITEMS.register("warrior_forge", () -> new BlockItem(FORGE.get(), new Item.Properties().tab(GROUP)));
         WeaponTable.ALL.forEach((id, stats) -> ALL.add(ITEMS.register(id,

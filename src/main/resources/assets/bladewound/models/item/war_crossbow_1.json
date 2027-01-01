@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/crossbow",
+ "textures": {
+  "layer0": "bladewound:item/war_crossbow_1"
+ }
+}

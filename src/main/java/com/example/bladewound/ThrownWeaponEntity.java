@@ -36,11 +36,10 @@ public final class ThrownWeaponEntity extends ProjectileItemEntity {
         super.onHitEntity(result);
         Entity target = result.getEntity();
         ItemStack stack = getItem();
-        if (!level.isClientSide && stack.getItem() instanceof WeaponItem) {
-            float damage = Plans.damage(stack) * 1.1F;
-            if (target.hurt(DamageSource.thrown(this, getOwner()), damage) && target instanceof LivingEntity) {
-                Combat.proc(stack, (LivingEntity) target, Body.TORSO);
-            }
+        if (!level.isClientSide && Combat.kindOf(stack) != null) {
+            float damage = stack.getItem() instanceof ThrowingItem ? ((ThrowingItem) stack.getItem()).thrown
+                    : Plans.damage(stack) * 1.1F;
+            target.hurt(DamageSource.thrown(this, getOwner()), damage);
             land();
         }
     }
@@ -55,9 +54,11 @@ public final class ThrownWeaponEntity extends ProjectileItemEntity {
 
     private void land() {
         ItemStack stack = getItem().copy();
-        stack.setDamageValue(stack.getDamageValue() + 2);
+        if (stack.isDamageableItem()) {
+            stack.setDamageValue(stack.getDamageValue() + 2);
+        }
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_HIT_GROUND, SoundCategory.PLAYERS, 0.8F, 1.2F);
-        if (stack.getDamageValue() < stack.getMaxDamage()) {
+        if (!stack.isDamageableItem() || stack.getDamageValue() < stack.getMaxDamage()) {
             ItemEntity item = new ItemEntity(level, getX(), getY(), getZ(), stack);
             item.setDeltaMovement(0, 0.05D, 0);
             item.setDefaultPickUpDelay();

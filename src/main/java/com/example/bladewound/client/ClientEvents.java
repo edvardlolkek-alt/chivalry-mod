@@ -16,6 +16,7 @@ import net.minecraftforge.client.event.RenderLivingEvent;
 import com.example.bladewound.Plans;
 import com.example.bladewound.BwShieldItem;
 import com.example.bladewound.AttackMessage;
+import com.example.bladewound.ThrowingItem;
 import com.example.bladewound.WeaponItem;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.Minecraft;
@@ -203,7 +204,13 @@ public final class ClientEvents {
             return;
         }
         while (ClientSetup.THROW.consumeClick()) {
-            if (Combat.throwable(player.getMainHandItem()) && ClientState.stamina >= Combat.THROW_COST) {
+            if (player.getOffhandItem().getItem() instanceof ThrowingItem
+                    || player.getMainHandItem().getItem() instanceof ThrowingItem) {
+                // The server checks class, stamina and the pause.
+                Network.sendToServer(new ThrowMessage());
+                player.swing(player.getOffhandItem().getItem() instanceof ThrowingItem
+                        ? Hand.OFF_HAND : Hand.MAIN_HAND);
+            } else if (Combat.throwable(player.getMainHandItem()) && ClientState.stamina >= Combat.THROW_COST) {
                 Network.sendToServer(new ThrowMessage());
                 SwingAnim.start(1.6F);
                 player.swing(Hand.MAIN_HAND);

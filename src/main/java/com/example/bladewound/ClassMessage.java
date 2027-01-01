@@ -12,6 +12,13 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.network.NetworkDirection;
 import net.minecraftforge.fml.network.NetworkEvent;
 
+import net.minecraft.util.text.IFormattableTextComponent;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.StringTextComponent;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.text.TranslationTextComponent;
+
+import java.util.List;
 import java.util.function.Supplier;
 
 /**
@@ -53,6 +60,33 @@ public final class ClassMessage {
             }
         });
         context.get().setPacketHandled(true);
+    }
+
+    /** Creative players may use everything. */
+    static boolean allowed(PlayerEntity player, String... classes) {
+        if (player.isCreative()) {
+            return true;
+        }
+        String own;
+        if (player.level.isClientSide) {
+            int index = ClientState.playerClass;
+            own = index >= 0 && index < CLASSES.length ? CLASSES[index] : "";
+        } else {
+            own = player.getPersistentData().getCompound(PlayerEntity.PERSISTED_NBT_TAG).getString(TAG);
+        }
+        return java.util.Arrays.asList(classes).contains(own);
+    }
+
+    static void refuse(PlayerEntity player) {
+        player.displayClientMessage(new TranslationTextComponent("bladewound.class.wrong"), true);
+    }
+
+    static void describe(List<ITextComponent> lines, String... classes) {
+        IFormattableTextComponent names = new StringTextComponent("");
+        for (int i = 0; i < classes.length; i++) {
+            names.append(i == 0 ? "" : ", ").append(new TranslationTextComponent("bladewound.class." + classes[i]));
+        }
+        lines.add(new TranslationTextComponent("bladewound.class.only", names).withStyle(TextFormatting.GOLD));
     }
 
     /** Tells a player who joins what he had chosen before. */

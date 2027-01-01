@@ -201,7 +201,28 @@ public final class Combat {
                 && THROWABLE.contains(stack.getItem().getRegistryName().getPath());
     }
 
+    static void hurl(ServerPlayerEntity player, ItemStack stack) {
+        ThrowingItem item = (ThrowingItem) stack.getItem();
+        if (!item.usableBy(player)) {
+            ClassMessage.refuse(player);
+            return;
+        }
+        Body body = Body.of(player);
+        if (body.get("toss") > 0 || stamina(body) < item.stamina || War.helpless(player)) {
+            return;
+        }
+        spend(body, item.stamina);
+        body.set("toss", item.pause);
+        launch(player, stack, item.velocity, item.spread);
+    }
+
     static void toss(ServerPlayerEntity player) {
+        for (Hand hand : new Hand[]{Hand.OFF_HAND, Hand.MAIN_HAND}) {
+            if (player.getItemInHand(hand).getItem() instanceof ThrowingItem) {
+                hurl(player, player.getItemInHand(hand));
+                return;
+            }
+        }
         ItemStack stack = player.getMainHandItem();
         Body body = Body.of(player);
         if (!throwable(stack) || body.get("toss") > 0 || stamina(body) < THROW_COST || player.isUsingItem()
@@ -210,11 +231,15 @@ public final class Combat {
         }
         spend(body, THROW_COST);
         body.set("toss", 15);
+        launch(player, stack, 1.7F, 0.8F);
+    }
+
+    private static void launch(ServerPlayerEntity player, ItemStack stack, float velocity, float spread) {
         ThrownWeaponEntity flying = new ThrownWeaponEntity(player, player.level);
         ItemStack one = stack.copy();
         one.setCount(1);
         flying.setItem(one);
-        flying.shootFromRotation(player, player.xRot, player.yRot, 0.0F, 1.7F, 0.8F);
+        flying.shootFromRotation(player, player.xRot, player.yRot, 0.0F, velocity, spread);
         player.level.addFreshEntity(flying);
         player.level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_THROW,
                 SoundCategory.PLAYERS, 1.0F, 1.1F);
@@ -470,6 +495,9 @@ public final class Combat {
                 }
             }
         }
+        if (!blocked && attacker != null && attacker.getMainHandItem().getItem() instanceof ThrowingItem) {
+            proc(attacker.getMainHandItem(), target, part);
+        }
         if (!blocked && attacker != null && attacker.getMainHandItem().getItem() instanceof WeaponItem) {
             proc(attacker.getMainHandItem(), target, part);
             if (attacker instanceof PlayerEntity && WeaponItem.paired(attacker)) {
@@ -484,10 +512,20 @@ public final class Combat {
             }
             Fx.impact(target, ImpactMessage.TAKEN, event.getAmount() / 10.0F);
         }
+        Entity direct = source.getDirectEntity();
+        Kind kind = attacker != null ? kindOf(attacker.getMainHandItem())
+                : direct instanceof BwArrowEntity ? Kind.CUT
+                : direct instanceof ThrownWeaponEntity ? kindOf(((ThrownWeaponEntity) direct).getItem()) : null;
+        if (attacker == null && kind != null && !blocked) {
+            if (part == Body.HEAD) {
+                event.setAmount(event.getAmount() * HEAD_BONUS);
+            }
+            proc(kind, direct instanceof ThrownWeaponEntity ? ((ThrownWeaponEntity) direct).getItem()
+                    : ItemStack.EMPTY, target, part);
+        }
         WarArmor armour = WarArmor.over(target, part);
-        if (armour != null && attacker != null && attacker.getMainHandItem().getItem() instanceof WeaponItem) {
-            event.setAmount(event.getAmount()
-                    * armour.damage(((WeaponItem) attacker.getMainHandItem().getItem()).stats.kind));
+        if (armour != null && kind != null) {
+            event.setAmount(event.getAmount() * armour.damage(kind));
         }
         boolean covered = (part == Body.LEFT_LEG || part == Body.RIGHT_LEG) && holdsKite(target);
         if (!blocked && !covered) {
@@ -546,8 +584,16 @@ public final class Combat {
                 && ((BwShieldItem) entity.getOffhandItem().getItem()).kind == ShieldKind.KITE;
     }
 
+    static Kind kindOf(ItemStack stack) {
+        return stack.getItem() instanceof WeaponItem ? ((WeaponItem) stack.getItem()).stats.kind
+                : stack.getItem() instanceof ThrowingItem ? ((ThrowingItem) stack.getItem()).kind : null;
+    }
+
     static void proc(ItemStack stack, LivingEntity target, int part) {
-        Kind kind = ((WeaponItem) stack.getItem()).stats.kind;
+        proc(kindOf(stack), stack, target, part);
+    }
+
+    private static void proc(Kind kind, ItemStack stack, LivingEntity target, int part) {
         boolean player = target instanceof PlayerEntity;
         WarArmor armour = WarArmor.over(target, part);
         float cutLeft = armour == null ? 1 : armour.effect(Kind.CUT);
@@ -594,15 +640,12 @@ public final class Combat {
             }
         }
         Entity direct = source.getDirectEntity();
-        if (attacker == null && direct != null) {
-            double share = (direct.getY() - target.getY()) / Math.max(0.1D, target.getBbHeight());
-            if (share > 0.74D) {
-                return Body.HEAD;
-            }
-            if (share < 0.38D) {
-                return target.getRandom().nextBoolean() ? Body.RIGHT_LEG : Body.LEFT_LEG;
-            }
-            return Body.TORSO;
+        if (attacker instanceof PlayerEntity) {
+            return partAt(target, attacker.getEyePosition(1.0F), attacker.getViewVector(1.0F));
+        }
+        if (attacker == null && direct != null && direct.getDeltaMovement().lengthSqr() > 1.0E-4D) {
+            // Where the line of flight goes through the body.
+            return partAt(target, direct.position(), direct.getDeltaMovement().normalize());
         }
         int[] parts = {Body.HEAD, Body.TORSO, Body.TORSO, Body.TORSO, Body.LEFT_ARM, Body.RIGHT_ARM,
                 Body.LEFT_LEG, Body.RIGHT_LEG};

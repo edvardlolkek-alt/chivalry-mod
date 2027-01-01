@@ -11,6 +11,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.SpriteRenderer;
 import org.lwjgl.glfw.GLFW;
 import net.minecraft.item.ItemModelsProperties;
+import net.minecraft.item.CrossbowItem;
+import net.minecraft.item.Item;
+import com.example.bladewound.BwBowItem;
+import com.example.bladewound.BwCrossbowItem;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
@@ -34,6 +38,30 @@ public final class ClientSetup {
         MinecraftForge.EVENT_BUS.register(new SwingAnim());
     }
 
+    /** The same model switches vanilla gives its own bow and crossbow. */
+    private static void bows() {
+        for (Item item : new Item[]{Weapons.WAR_BOW.get(), Weapons.HEAVY_BOW.get()}) {
+            float draw = ((BwBowItem) item).draw;
+            ItemModelsProperties.register(item, new ResourceLocation("pull"), (stack, world, entity) ->
+                    entity == null || entity.getUseItem() != stack ? 0.0F
+                            : (stack.getUseDuration() - entity.getUseItemRemainingTicks()) / (20.0F * draw));
+            ItemModelsProperties.register(item, new ResourceLocation("pulling"), (stack, world, entity) ->
+                    entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
+        }
+        for (Item item : new Item[]{Weapons.CROSSBOW.get(), Weapons.HEAVY_CROSSBOW.get()}) {
+            float draw = ((BwCrossbowItem) item).draw;
+            ItemModelsProperties.register(item, new ResourceLocation("pull"), (stack, world, entity) ->
+                    entity == null || entity.getUseItem() != stack || CrossbowItem.isCharged(stack) ? 0.0F
+                            : (stack.getUseDuration() - entity.getUseItemRemainingTicks())
+                            / (CrossbowItem.getChargeDuration(stack) * draw));
+            ItemModelsProperties.register(item, new ResourceLocation("pulling"), (stack, world, entity) ->
+                    entity != null && entity.isUsingItem() && entity.getUseItem() == stack
+                            && !CrossbowItem.isCharged(stack) ? 1.0F : 0.0F);
+            ItemModelsProperties.register(item, new ResourceLocation("charged"), (stack, world, entity) ->
+                    CrossbowItem.isCharged(stack) ? 1.0F : 0.0F);
+        }
+    }
+
     private static void setup(FMLClientSetupEvent event) {
         ClientRegistry.registerKeyBinding(DODGE);
         ClientRegistry.registerKeyBinding(CLASSES);
@@ -42,6 +70,8 @@ public final class ClientSetup {
         ClientRegistry.registerKeyBinding(THROW);
         RenderingRegistry.registerEntityRenderingHandler(Weapons.THROWN.get(),
                 manager -> new SpriteRenderer<>(manager, Minecraft.getInstance().getItemRenderer(), 1.6F, true));
+        RenderingRegistry.registerEntityRenderingHandler(Weapons.ARROW.get(), BoltRenderer::new);
+        event.enqueueWork(ClientSetup::bows);
         event.enqueueWork(() -> Weapons.ALL.forEach(weapon -> ItemModelsProperties.register(weapon.get(),
                 new ResourceLocation(BladeWound.MOD_ID, "blocking"),
                 (stack, world, entity) -> entity != null && entity.isUsingItem() && (entity.getUseItem() == stack

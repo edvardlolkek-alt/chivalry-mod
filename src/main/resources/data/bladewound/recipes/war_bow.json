@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " ST",
+  "S T",
+  " ST"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "T": {
+   "item": "minecraft:string"
+  }
+ },
+ "result": {
+  "item": "bladewound:war_bow"
+ }
+}
