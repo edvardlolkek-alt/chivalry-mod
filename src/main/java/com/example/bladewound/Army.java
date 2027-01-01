@@ -39,9 +39,7 @@ public final class Army {
             for (int i = 0; i < PIECES.length; i++) {
                 EquipmentSlotType slot = ARMOR_SLOTS[i];
                 ITEMS.register(side + "_" + PIECES[i],
-                        () -> crusader
-                                ? new CrusaderArmorItem(slot, new Item.Properties().tab(Weapons.GROUP))
-                                : new ArmorItem(material, slot, new Item.Properties().tab(Weapons.GROUP)));
+                        () -> new SetArmorItem(material, slot, new Item.Properties().tab(Weapons.GROUP)));
             }
             String[] classes = {"sword", "dagger", "axe", "blunt", "pole"};
             for (int i = 0; i < classes.length; i++) {

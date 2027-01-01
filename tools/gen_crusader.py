@@ -175,6 +175,137 @@ for part in ('rightLeg', 'leftLeg'):
     box('feet', part, -2, 7, -2, 4, 1, 4, 0.75, trimmed)
 box('legs', 'body', -4, 9, -2, 8, 3, 4, 0.4, leather)
 
+
+# ---- the caliphate warrior -------------------------------------------------------------------
+GREEN_HI, GREEN, GREEN_LO = (62, 146, 92), (32, 104, 66), (14, 58, 40)
+TURBAN = (238, 232, 214)
+
+def fabric(x, y, w, h, face):
+    fold = math.sin(x * 0.42 + math.sin(y * 0.09) * 1.7)
+    c = lerp(GREEN, GREEN_HI if fold > 0 else GREEN_LO, abs(fold) * 0.75)
+    if (x % 12, y % 12) in ((5, 5), (6, 5), (5, 6), (6, 6)): c = GOLD_LO      # woven dots
+    return c
+
+def star(x, y, cx, cy, r):
+    """An eight pointed star with a red heart, or None."""
+    dx, dy = abs(x - cx), abs(y - cy)
+    square, diamond = max(dx, dy), (dx + dy) / 1.414
+    if square <= r * 0.72 or diamond <= r * 0.72:
+        d = math.hypot(dx, dy)
+        if d < r * 0.28: return RED_HI if y < cy else RED_LO
+        if d < r * 0.42: return GOLD_LO
+        return lerp(GOLD_HI, GOLD_LO, (y - cy + r) / (2 * r))
+    return None
+
+def scales(x, y, w, h, face):
+    """Gilded lamellar: rows of rounded plates."""
+    row = y // 6
+    px, py = (x + (3 if row % 2 else 0)) % 6, y % 6
+    c = lerp(GOLD_HI, GOLD_LO, py / 5)
+    if px == 0 or py == 5 or (py == 4 and px in (1, 5)): c = (62, 40, 18)
+    if row % 3 == 2: c = lerp(c, STEEL, 0.7)
+    return c
+
+def cuirass(x, y, w, h, face):
+    if face in ('top', 'bottom'): return fabric(x, y, w, h, face)
+    if face in ('front', 'back'):
+        c = star(x, y, (w - 1) / 2, h * 0.3, w * 0.24) if face == 'front' else None
+        if c: return c
+        if y < h * 0.72: return scales(x, y, w, h, face) if 2 < x < w - 3 else GOLD_LO
+    return fabric(x, y, w, h, face)
+
+def sash(x, y, w, h, face):
+    c = lerp(RED_HI, RED_LO, y / max(1, h - 1) + 0.25 * math.sin(x * 0.7))
+    if y in (0, h - 1): c = GOLD
+    return c
+
+def skirt(x, y, w, h, face):
+    if face not in ('front', 'back'): return GREEN_LO
+    if x < 3 or x >= w - 3 or y >= h - 4: return GOLD if (x + y) % 4 else GOLD_LO
+    c = star(x, y, (w - 1) / 2, h * 0.6, w * 0.2)
+    return c or fabric(x, y, w, h, face)
+
+def mantle(x, y, w, h, face):
+    point = abs(x - (w - 1) / 2) * 0.55                          # cut to a point
+    if face in ('front', 'back'):
+        if y >= h - point: return None
+        if y >= h - point - 3 or x < 2 or x >= w - 2: return GOLD
+        if face == 'back': return star(x, y, (w - 1) / 2, h * 0.36, w * 0.28) or fabric(x, y, w, h, face)
+        return lerp(RED, RED_LO, 0.5 + 0.5 * math.sin(x * 0.42))
+    return GOLD_LO if face == 'top' else None
+
+def turban(x, y, w, h, face):
+    band = math.sin((y + x * 0.35) * 0.85) if face != 'top' else math.sin(math.hypot(x - w / 2, y - h / 2) * 0.8)
+    c = lerp(TURBAN, (170, 158, 134), max(0, -band))
+    if face == 'front' and abs(x - w / 2 + .5) < 4 and abs(y - h / 2) < 4:
+        d = abs(x - w / 2 + .5) + abs(y - h / 2)
+        if d < 2.5: return RED_HI if y < h / 2 else RED_LO
+        if d < 5: return GOLD_HI
+    return c
+
+def dome(x, y, w, h, face):
+    c = lerp(GOLD_HI, GOLD_LO, y / max(1, h - 1))
+    if face != 'top' and x % 5 == 0: c = lerp(c, (70, 44, 14), 0.6)      # fluting
+    if x in (1, 2): c = lerp(c, (255, 252, 220), 0.5)
+    return c
+
+def veil(x, y, w, h, face):
+    """Mail around the head, open over the eyes."""
+    if face in ('top', 'bottom'): return None
+    if face == 'front' and 2 * RES <= y < 5 * RES and 3 < x < w - 4:
+        if abs(x - w / 2 + .5) < 2.2: return lerp(STEEL_HI, STEEL_LO, y / h)     # nose guard
+        return None
+    if y >= h - 2: return GOLD
+    return mail(x, y, w, h, face)
+
+def gilt(x, y, w, h, face):
+    """Steel with an inlaid gold rim."""
+    if x < 2 or y < 2 or x >= w - 2 or y >= h - 2:
+        return lerp(GOLD_HI, GOLD_LO, y / max(1, h - 1))
+    return plate(x, y, w, h, face, rivets=False)
+
+def boss(x, y, w, h, face):
+    if face in ('front', 'top', 'left', 'right'):
+        c = star(x, y, (w - 1) / 2, (h - 1) / 2, min(w, h) * 0.42)
+        if c: return c
+    return gilt(x, y, w, h, face)
+
+def bracer(x, y, w, h, face):
+    if y % 7 == 3: return GOLD
+    return leather(x, y, w, h, face)
+
+SARACEN_BOXES = []
+def sbox(slot, part, x, y, z, w, h, d, grow, paint, sway=None):
+    SARACEN_BOXES.append(dict(slot=slot, part=part, pos=(x, y, z), size=(w, h, d), grow=grow, paint=paint, sway=sway))
+
+sbox('head', 'head', -4, -8, -4, 8, 8, 8, 0.7, veil)
+sbox('head', 'head', -4, -10, -4, 8, 3, 8, 1.15, turban)
+sbox('head', 'head', -3, -12, -3, 6, 2, 6, 0.35, dome)
+sbox('head', 'head', -2, -14, -2, 4, 2, 4, 0.1, dome)
+sbox('head', 'head', -1, -16, -1, 2, 2, 2, 0.0, dome)
+sbox('head', 'head', -1, -12, 5, 2, 10, 1, 0.1, sash)
+sbox('chest', 'body', -4, 0, -2, 8, 12, 4, 0.55, cuirass)
+sbox('chest', 'body', -4, -1, -2, 8, 2, 4, 0.9, gilt)
+sbox('chest', 'body', -4, 8, -2, 8, 3, 4, 0.85, sash)
+sbox('chest', 'body', -1, 10, -5, 2, 7, 1, 0.05, sash)
+sbox('chest', 'body', -4, 10, -4, 8, 10, 1, 0.1, skirt, sway='front')
+sbox('chest', 'body', -4, 11, 2, 8, 9, 1, 0.1, skirt, sway='back')
+sbox('chest', 'body', -5, 0, 3, 10, 18, 1, -0.1, mantle, sway='cape')
+for part, x, outer in (('rightArm', -3, -4), ('leftArm', -1, 0)):
+    sbox('chest', part, x, -2, -2, 4, 12, 4, 0.3, fabric)
+    sbox('chest', part, outer, -3, -3, 5, 4, 6, 0.25, boss)
+    sbox('chest', part, outer, 1, -3, 5, 2, 6, -0.05, scales)
+    sbox('chest', part, x, 5, -2, 4, 5, 4, 0.55, bracer)
+    sbox('chest', part, x, 9, -2, 4, 1, 4, 0.75, gilt)
+for part in ('rightLeg', 'leftLeg'):
+    sbox('legs', part, -2, 0, -2, 4, 10, 4, 0.35, fabric)
+    sbox('legs', part, -2, 1, -3, 4, 4, 1, 0.1, scales)
+    sbox('legs', part, -2, 5, -3, 4, 3, 1, 0.4, boss)
+    sbox('feet', part, -2, 7, -2, 4, 5, 4, 0.55, leather)
+    sbox('feet', part, -2, 10, -5, 4, 2, 3, 0.15, leather)
+    sbox('feet', part, -1, 9, -6, 2, 2, 1, 0.0, gilt)
+    sbox('feet', part, -2, 7, -2, 4, 1, 4, 0.75, gilt)
+sbox('legs', 'body', -4, 9, -2, 8, 3, 4, 0.4, bracer)
 PIVOT = {'head': (0, 0, 0), 'body': (0, 0, 0), 'rightArm': (-5, 2, 0), 'leftArm': (5, 2, 0),
          'rightLeg': (-1.9, 12, 0), 'leftLeg': (1.9, 12, 0)}
 
@@ -182,7 +313,7 @@ def uv_faces(u, v, w, h, d):
     return {'top': (u + d, v, w, d), 'bottom': (u + d + w, v, w, d), 'right': (u, v + d, d, h),
             'front': (u + d, v + d, w, h), 'left': (u + d + w, v + d, d, h), 'back': (u + 2 * d + w, v + d, w, h)}
 
-def pack():
+def pack(BOXES):
     """Shelves, tallest first; boxes that look alike share their place."""
     places, x, y, row = {}, 0, 0, 0
     for b in sorted(BOXES, key=lambda b: -(b['size'][1] + b['size'][2])):
@@ -196,21 +327,6 @@ def pack():
             row = max(row, bh)
         b['uv'] = places[key]
     assert y + row <= SHEET, y + row
-pack()
-
-sheet_img = Image.new('RGBA', (SHEET * RES, SHEET * RES), (0, 0, 0, 0))
-done = set()
-for b in BOXES:
-    if b['uv'] in done: continue
-    done.add(b['uv'])
-    for face, (ox, oy, fw, fh) in uv_faces(*b['uv'], *b['size']).items():
-        W_, H_ = fw * RES, fh * RES
-        for x in range(W_):
-            for y in range(H_):
-                c = b['paint'](x, y, W_, H_, face)
-                if c: sheet_img.putpixel((ox * RES + x, oy * RES + y), clamp(c) + (255,))
-sheet_img.save(f'{A}/textures/models/armor/crusader_knight.png')
-
 # --- a small renderer, for the icons and for looking at the result -------------------------------
 def quads(b):
     x, y, z = b['pos']; w, h, d = b['size']; g = b['grow']; u, v = b['uv']
@@ -227,7 +343,7 @@ def quads(b):
         out.append((verts, [(e, c), (a, c), (a, f), (e, f)], light))
     return out
 
-def render(boxes, yaw, pitch, scale, size, centre, texture=sheet_img, extra=()):
+def render(boxes, yaw, pitch, scale, size, centre, texture):
     img = Image.new('RGBA', size, (0, 0, 0, 0))
     depth = [[1e9] * size[1] for _ in range(size[0])]
     cy, sy, cp, sp = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch)
@@ -259,30 +375,46 @@ def render(boxes, yaw, pitch, scale, size, centre, texture=sheet_img, extra=()):
                     img.putpixel((px, py), clamp(tuple(col[i] * light for i in range(3))) + (255,))
     return img
 
-# inventory icons: each piece seen from the front and a little to the side
-for slot, piece in (('head', 'helmet'), ('chest', 'chestplate'), ('legs', 'leggings'), ('feet', 'boots')):
-    mine = [b for b in BOXES if b['slot'] == slot and b['sway'] != 'cape']
-    pts = [q for b in mine for verts, _, _ in quads(b) for q in verts]
-    lo = [min(p[i] for p in pts) for i in range(3)]
-    hi = [max(p[i] for p in pts) for i in range(3)]
-    scale = 58 / max(hi[0] - lo[0], hi[1] - lo[1])
-    render(mine, 0.45, 0.2, scale, (64, 64), [(lo[i] + hi[i]) / 2 for i in range(3)]).save(f'{A}/textures/item/crusader_{piece}.png')
+def build(BOXES, name, sheet_name, cls):
+    pack(BOXES)
 
-# --- the Java model --------------------------------------------------------------------------
-def f(v): return f'{v:g}F'
-lines = []
-for slot in ('head', 'chest', 'legs', 'feet'):
-    lines.append(f'            case {slot.upper()}:')
-    for b in (b for b in BOXES if b['slot'] == slot):
-        x, y, z = b['pos']; w, h, d = b['size']; u, v = b['uv']
-        sway = {'front': 'front', 'back': 'back', 'cape': 'cape', None: None}[b['sway']]
-        call = f'box({b["part"]}, {u}, {v}, {f(x)}, {f(y)}, {f(z)}, {w}, {h}, {d}, {f(b["grow"])})'
-        if sway:
-            # a flap turns about its upper edge
-            call = f'{sway} = flap({u}, {v}, {f(x)}, {f(y)}, {f(z)}, {w}, {h}, {d}, {f(b["grow"])})'
-        lines.append(f'                {call};')
-    lines.append('                break;')
-open('src/main/java/com/example/bladewound/client/CrusaderModel.java', 'w').write('''package com.example.bladewound.client;
+    sheet_img = Image.new('RGBA', (SHEET * RES, SHEET * RES), (0, 0, 0, 0))
+    done = set()
+    for b in BOXES:
+        if b['uv'] in done: continue
+        done.add(b['uv'])
+        for face, (ox, oy, fw, fh) in uv_faces(*b['uv'], *b['size']).items():
+            W_, H_ = fw * RES, fh * RES
+            for x in range(W_):
+                for y in range(H_):
+                    c = b['paint'](x, y, W_, H_, face)
+                    if c: sheet_img.putpixel((ox * RES + x, oy * RES + y), clamp(c) + (255,))
+    sheet_img.save(f'{A}/textures/models/armor/{sheet_name}.png')
+
+    # inventory icons: each piece seen from the front and a little to the side
+    for slot, piece in (('head', 'helmet'), ('chest', 'chestplate'), ('legs', 'leggings'), ('feet', 'boots')):
+        mine = [b for b in BOXES if b['slot'] == slot and b['sway'] != 'cape']
+        pts = [q for b in mine for verts, _, _ in quads(b) for q in verts]
+        lo = [min(p[i] for p in pts) for i in range(3)]
+        hi = [max(p[i] for p in pts) for i in range(3)]
+        scale = 58 / max(hi[0] - lo[0], hi[1] - lo[1])
+        render(mine, 0.45, 0.2, scale, (64, 64), [(lo[i] + hi[i]) / 2 for i in range(3)], sheet_img).save(f'{A}/textures/item/{name}_{piece}.png')
+
+    # --- the Java model --------------------------------------------------------------------------
+    def f(v): return f'{v:g}F'
+    lines = []
+    for slot in ('head', 'chest', 'legs', 'feet'):
+        lines.append(f'            case {slot.upper()}:')
+        for b in (b for b in BOXES if b['slot'] == slot):
+            x, y, z = b['pos']; w, h, d = b['size']; u, v = b['uv']
+            sway = {'front': 'front', 'back': 'back', 'cape': 'cape', None: None}[b['sway']]
+            call = f'box({b["part"]}, {u}, {v}, {f(x)}, {f(y)}, {f(z)}, {w}, {h}, {d}, {f(b["grow"])})'
+            if sway:
+                # a flap turns about its upper edge
+                call = f'{sway} = flap({u}, {v}, {f(x)}, {f(y)}, {f(z)}, {w}, {h}, {d}, {f(b["grow"])})'
+            lines.append(f'                {call};')
+        lines.append('                break;')
+    open('src/main/java/com/example/bladewound/client/' + cls + '.java', 'w').write('''package com.example.bladewound.client;
 
 import com.mojang.blaze3d.matrix.MatrixStack;
 import com.mojang.blaze3d.vertex.IVertexBuilder;
@@ -294,15 +426,15 @@ import net.minecraft.inventory.EquipmentSlotType;
 import java.util.EnumMap;
 import java.util.Map;
 
-/** Generated by tools/gen_crusader.py: one model for each piece of the crusader knight's armour. */
-public final class CrusaderModel extends BipedModel<LivingEntity> {
-    private static final Map<EquipmentSlotType, CrusaderModel> PIECES = new EnumMap<>(EquipmentSlotType.class);
+/** Generated by tools/gen_crusader.py: one model for each piece of the ''' + name + ''' armour. */
+public final class ''' + cls + ''' extends BipedModel<LivingEntity> {
+    private static final Map<EquipmentSlotType, ''' + cls + '''> PIECES = new EnumMap<>(EquipmentSlotType.class);
 
     private ModelRenderer front;
     private ModelRenderer back;
     private ModelRenderer cape;
 
-    private CrusaderModel(EquipmentSlotType slot) {
+    private ''' + cls + '''(EquipmentSlotType slot) {
         super(1.0F);
         head = empty(0, 0, 0);
         hat = empty(0, 0, 0);
@@ -318,8 +450,8 @@ public final class CrusaderModel extends BipedModel<LivingEntity> {
         }
     }
 
-    public static CrusaderModel of(EquipmentSlotType slot) {
-        return PIECES.computeIfAbsent(slot, CrusaderModel::new);
+    public static ''' + cls + ''' of(EquipmentSlotType slot) {
+        return PIECES.computeIfAbsent(slot, ''' + cls + '''::new);
     }
 
     private ModelRenderer empty(float x, float y, float z) {
@@ -358,14 +490,17 @@ public final class CrusaderModel extends BipedModel<LivingEntity> {
 }
 ''')
 
-# a preview on a plain dummy, when asked for
-if os.environ.get('PREVIEW'):
-    skin_tex = Image.new('RGBA', sheet_img.size, (150, 118, 96, 255))
-    dummy = [dict(part=p, pos=pos, size=size, grow=0, uv=(0, 0)) for p, pos, size in
-             (('head', (-4, -8, -4), (8, 8, 8)), ('body', (-4, 0, -2), (8, 12, 4)), ('rightArm', (-3, -2, -2), (4, 12, 4)),
-              ('leftArm', (-1, -2, -2), (4, 12, 4)), ('rightLeg', (-2, 0, -2), (4, 12, 4)), ('leftLeg', (-2, 0, -2), (4, 12, 4)))]
-    out = Image.new('RGBA', (1100, 520), (104, 128, 112, 255))
-    for i, yaw in enumerate((0.0, 0.65, math.pi - 0.45)):
-        out.alpha_composite(render(BOXES, yaw, 0.12, 13, (360, 500), (0, 7, 0)), (i * 370, 10))
-    out.save('/tmp/knight.png')
-print('crusader knight done,', len(BOXES), 'boxes')
+    # a preview on a plain dummy, when asked for
+    if os.environ.get('PREVIEW'):
+        skin_tex = Image.new('RGBA', sheet_img.size, (150, 118, 96, 255))
+        dummy = [dict(part=p, pos=pos, size=size, grow=0, uv=(0, 0)) for p, pos, size in
+                 (('head', (-4, -8, -4), (8, 8, 8)), ('body', (-4, 0, -2), (8, 12, 4)), ('rightArm', (-3, -2, -2), (4, 12, 4)),
+                  ('leftArm', (-1, -2, -2), (4, 12, 4)), ('rightLeg', (-2, 0, -2), (4, 12, 4)), ('leftLeg', (-2, 0, -2), (4, 12, 4)))]
+        out = Image.new('RGBA', (1100, 520), (104, 128, 112, 255))
+        for i, yaw in enumerate((0.0, 0.65, math.pi - 0.45)):
+            out.alpha_composite(render(BOXES, yaw, 0.12, 13, (360, 500), (0, 5, 0), sheet_img), (i * 370, 10))
+        out.save(f'/tmp/{name}.png')
+    print(name, 'model done,', len(BOXES), 'boxes')
+
+build(BOXES, 'crusader', 'crusader_knight', 'CrusaderModel')
+build(SARACEN_BOXES, 'caliphate', 'caliphate_warrior', 'CaliphateModel')

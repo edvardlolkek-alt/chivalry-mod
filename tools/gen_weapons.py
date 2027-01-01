@@ -310,7 +310,24 @@ def rot(x, y, z):
     return mul(mul(r(0, x), r(1, y)), r(2, z))
 
 GRIP = (-4.5, -4.5, 0)   # where the hand is on a vanilla sword sprite
-SIZE = {'n': (1.0, 1.0), 'b': (1.3, 1.15), 'p': (1.5, 1.2)}    # third person, first person
+# how long each weapon is in the hand, the arming sword being 1
+LENGTH = dict(knife=.55, dagger=.65, katar=.65, cudgel=.75, hatchet=.75, short_sword=.8, maximus_gladius=.85,
+    arming_sword=1.0, hand_axe=.95, mace=.95, warhammer=.95, war_pick=1.0, morning_star=1.0, falchion=1.05,
+    cavalry_sword=1.2, rapier=1.25, shovel=1.35, longsword=1.4, messer=1.35, sledgehammer=1.3, battle_axe=1.45,
+    maul=1.4, heavy_mace=1.35, two_handed_hammer=1.5, war_axe=1.5, short_spear=1.75, war_club=1.5, goedendag=1.65,
+    dane_axe=1.75, naugladur_hammer=1.55, turin_hammer=1.6, magni_axe=1.65, greatsword=1.8, tarim_sword=1.85,
+    highland_sword=2.1, executioners_axe=1.8, poleaxe=1.85, polehammer=1.9, quarterstaff=1.95, glaive=2.15,
+    halberd=2.3, spear=2.5)
+DRAWN = {}                       # the length of each picture, corner to corner, filled as they are painted
+
+def extent(img):
+    px = [x - y for x in range(img.width) for y in range(img.height) if img.getpixel((x, y))[3]]
+    return (max(px) - min(px)) / img.width
+
+def factors(wid):
+    """How much to scale the model: third person in full, first person gentler so it does not fill the screen."""
+    real = LENGTH[wid] * DRAWN['arming_sword'] / DRAWN[wid]
+    return min(3.0, real), min(1.5, real ** 0.5)
 
 def grip(wid, shape, p):
     """Where this sprite's handle is, in 16 pixel units from its middle."""
@@ -330,7 +347,7 @@ def place(rotation, translation, scale, factor, g):
     return {"rotation": list(rotation), "translation": t, "scale": [round(s, 3)] * 3}
 
 def display(wid, shape, p, size, blocking):
-    k3, k1 = SIZE[size]
+    k3, k1 = factors(wid)
     g = grip(wid, shape, p)
     third = place((0, -90, 55), (0, 4, .5), .85, k3, g)
     first = place((0, -90, 25), (1.13, 3.2, 1.13), .68, k1, g)
@@ -353,6 +370,8 @@ def model(wid, shape, p, size, blocking=False):
     return out
 
 mats = materials()
+for wid, en, ru, kind, hands, size, reach, speed, dmg, stab, over, shape, p in W:
+    DRAWN[wid] = extent(texture(shape, p, size_of=size))
 rows = []
 names = {'ru_ru': {}, 'en_us': {}}
 for wid, en, ru, kind, hands, size, reach, speed, dmg, stab, over, shape, p in W:

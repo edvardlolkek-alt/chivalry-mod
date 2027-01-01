@@ -144,7 +144,7 @@ LOOK = {'crusader': {'helmet': (STEEL, GOLD), 'chestplate': (WHITE, CROSS), 'leg
         'caliphate': {'helmet': (STEEL, WHITE), 'chestplate': (GREEN, GOLD), 'leggings': (BLACK, GOLD), 'boots': (LEATHER, GOLD)}}
 for side, pieces in LOOK.items():
     for piece, (a, b) in pieces.items():
-        if side != 'crusader':
+        if side not in ('crusader', 'caliphate'):
             picture(f'{A}/textures/item/{side}_{piece}.png', ICONS[piece], {'o': (30, 24, 28), 'a': a, 'b': b})
         dump(f'{A}/models/item/{side}_{piece}.json', {"parent": "minecraft:item/generated",
              "textures": {"layer0": f"bladewound:item/{side}_{piece}"}})
