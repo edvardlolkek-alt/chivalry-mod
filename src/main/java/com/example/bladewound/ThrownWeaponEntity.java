@@ -18,6 +18,9 @@ import net.minecraftforge.fml.network.NetworkHooks;
 
 /** A knife, axe or spear in flight. It lands as an item that can be picked up again. */
 public final class ThrownWeaponEntity extends ProjectileItemEntity {
+    /** Share of full damage, set by how long the throw was wound up. */
+    float strength = 1.0F;
+
     public ThrownWeaponEntity(EntityType<? extends ThrownWeaponEntity> type, World world) {
         super(type, world);
     }
@@ -39,7 +42,7 @@ public final class ThrownWeaponEntity extends ProjectileItemEntity {
         if (!level.isClientSide && Combat.kindOf(stack) != null) {
             float damage = stack.getItem() instanceof ThrowingItem ? ((ThrowingItem) stack.getItem()).thrown
                     : Plans.damage(stack) * 1.1F;
-            target.hurt(DamageSource.thrown(this, getOwner()), damage);
+            target.hurt(DamageSource.thrown(this, getOwner()), damage * strength);
             land();
         }
     }

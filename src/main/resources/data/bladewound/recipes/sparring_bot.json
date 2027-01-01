@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " H ",
+  "SIS",
+  " S "
+ ],
+ "key": {
+  "H": {
+   "item": "minecraft:hay_block"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "item": "bladewound:sparring_bot"
+ }
+}

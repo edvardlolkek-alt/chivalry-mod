@@ -4,6 +4,8 @@ import com.example.bladewound.MedicineItem;
 import com.example.bladewound.BladeWound;
 import com.example.bladewound.DollMessage;
 import com.example.bladewound.WeaponItem;
+import com.example.bladewound.BwBowItem;
+import com.example.bladewound.ThrowingItem;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
@@ -108,6 +110,29 @@ final class Hud {
         String text = near ? I18n.get("bladewound.part." + part) + "  " + metres : I18n.get("bladewound.far", metres);
         centered(minecraft, matrix, text, width / 2, height / 2 + 10,
                 !near ? 0x9A9A9A : part == 0 ? 0xFFC830 : 0x7CE87C);
+    }
+
+    /** Strength of the draw or throw under the crosshair; red once the arm is tiring. */
+    static void draw(Minecraft minecraft, MatrixStack matrix, int width, int height) {
+        ClientPlayerEntity player = minecraft.player;
+        if (!player.isUsingItem()) {
+            return;
+        }
+        ItemStack using = player.getUseItem();
+        int full;
+        if (using.getItem() instanceof BwBowItem) {
+            full = Math.round(20 * ((BwBowItem) using.getItem()).draw);
+        } else if (using.getItem() instanceof ThrowingItem) {
+            full = ((ThrowingItem) using.getItem()).windup();
+        } else {
+            return;
+        }
+        int held = player.getTicksUsingItem();
+        int x = width / 2 - 25;
+        int y = height / 2 + 22;
+        AbstractGui.fill(matrix, x - 1, y - 1, x + 51, y + 4, 0x90000000);
+        AbstractGui.fill(matrix, x, y, x + 50 * Math.min(held, full) / full, y + 3,
+                held > 50 ? 0xFFE0503C : held >= full ? 0xFF7CE87C : 0xFFE8E8E8);
     }
 
     /** How many bandages or tinctures you carry. */

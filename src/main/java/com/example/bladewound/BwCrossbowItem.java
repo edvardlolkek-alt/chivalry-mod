@@ -5,6 +5,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.CrossbowItem;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.UseAction;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.text.ITextComponent;
@@ -44,16 +45,35 @@ public final class BwCrossbowItem extends CrossbowItem {
             ClassMessage.refuse(player);
             return ActionResult.fail(player.getItemInHand(hand));
         }
+        if (isCharged(player.getItemInHand(hand))) {
+            player.startUsingItem(hand);
+            return ActionResult.consume(player.getItemInHand(hand));
+        }
         return super.use(world, player, hand);
     }
 
     @Override
     public int getUseDuration(ItemStack stack) {
-        return Math.round(getChargeDuration(stack) * draw) + 3;
+        return isCharged(stack) ? 72000 : Math.round(getChargeDuration(stack) * draw) + 3;
+    }
+
+    @Override
+    public UseAction getUseAnimation(ItemStack stack) {
+        return isCharged(stack) ? UseAction.NONE : UseAction.CROSSBOW;
+    }
+
+    @Override
+    public void onUseTick(World world, LivingEntity entity, ItemStack stack, int left) {
+        if (!isCharged(stack)) {
+            super.onUseTick(world, entity, stack, left);
+        }
     }
 
     @Override
     public void releaseUsing(ItemStack stack, World world, LivingEntity entity, int left) {
+        if (isCharged(stack)) {
+            return;
+        }
         int held = getUseDuration(stack) - left;
         super.releaseUsing(stack, world, entity, getUseDuration(stack) - Math.round(held / draw));
     }

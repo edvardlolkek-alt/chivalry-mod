@@ -16,6 +16,12 @@ import net.minecraftforge.client.event.RenderLivingEvent;
 import com.example.bladewound.Plans;
 import com.example.bladewound.BwShieldItem;
 import com.example.bladewound.AttackMessage;
+import com.example.bladewound.BwBowItem;
+import com.example.bladewound.BwCrossbowItem;
+import com.example.bladewound.RangedMessage;
+import net.minecraft.item.CrossbowItem;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.client.event.FOVUpdateEvent;
 import com.example.bladewound.ThrowingItem;
 import com.example.bladewound.WeaponItem;
 import com.mojang.blaze3d.matrix.MatrixStack;
@@ -64,6 +70,13 @@ public final class ClientEvents {
     public void onClick(InputEvent.ClickInputEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientPlayerEntity player = minecraft.player;
+        if (event.isAttack() && player != null && player.getMainHandItem().getItem() instanceof BwCrossbowItem
+                && CrossbowItem.isCharged(player.getMainHandItem())) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            Network.sendToServer(new RangedMessage());
+            return;
+        }
         if (!event.isAttack() || player == null || !(player.getMainHandItem().getItem() instanceof WeaponItem)) {
             return;
         }
@@ -177,6 +190,10 @@ public final class ClientEvents {
             while (minecraft.options.keyAttack.consumeClick()) {
                 Network.sendToServer(new AttackMessage(-1, true, 0));
             }
+        } else if (Combat.drawn(player.getUseItem()) || using instanceof BwCrossbowItem) {
+            while (minecraft.options.keyAttack.consumeClick()) {
+                Network.sendToServer(new RangedMessage());
+            }
         } else if (using instanceof WeaponItem) {
             // A raised weapon cannot strike: clicks are thrown away.
             while (minecraft.options.keyAttack.consumeClick()) {
@@ -215,6 +232,34 @@ public final class ClientEvents {
                 SwingAnim.start(1.6F);
                 player.swing(Hand.MAIN_HAND);
             }
+        }
+    }
+
+    /** Drawing a bow and aiming a crossbow look closer. */
+    @SubscribeEvent
+    public void onFov(FOVUpdateEvent event) {
+        ItemStack using = event.getEntity().isUsingItem() ? event.getEntity().getUseItem() : ItemStack.EMPTY;
+        if (using.getItem() instanceof BwBowItem) {
+            float pull = Math.min(1.0F, event.getEntity().getTicksUsingItem() / (20.0F * ((BwBowItem) using.getItem()).draw));
+            event.setNewfov(event.getNewfov() * (1.0F - pull * pull * 0.18F));
+        } else if (using.getItem() instanceof BwCrossbowItem && CrossbowItem.isCharged(using)) {
+            event.setNewfov(event.getNewfov() * 0.72F);
+        }
+    }
+
+    /** An arm that holds a bow drawn for too long starts to shake. */
+    @SubscribeEvent
+    public void onSway(TickEvent.ClientTickEvent event) {
+        ClientPlayerEntity player = Minecraft.getInstance().player;
+        if (event.phase != TickEvent.Phase.END || player == null || !player.isUsingItem()
+                || !(player.getUseItem().getItem() instanceof BwBowItem)) {
+            return;
+        }
+        int held = player.getTicksUsingItem();
+        if (held > 50) {
+            float shake = Math.min(1.0F, (held - 50) / 60.0F);
+            player.yRot += (float) Math.sin(held * 0.45D) * shake * 0.7F;
+            player.xRot += (float) Math.cos(held * 0.31D) * shake * 0.5F;
         }
     }
 
@@ -332,6 +377,7 @@ public final class ClientEvents {
         if (aimPart >= 0 && player.getMainHandItem().getItem() instanceof WeaponItem) {
             Hud.aim(minecraft, matrix, width, height, aimPart, aimDistance, aimNear);
         }
+        Hud.draw(minecraft, matrix, width, height);
         Hud.doll(minecraft, matrix, height);
         Hud.bars(minecraft, matrix, width, height);
         Hud.war(minecraft, matrix, width, height);

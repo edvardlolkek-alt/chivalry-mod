@@ -6,7 +6,9 @@ import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.ai.attributes.Attribute;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.Attributes;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.UseAction;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.inventory.EquipmentSlotType;
 import net.minecraft.item.Item;
@@ -62,13 +64,39 @@ public final class ThrowingItem extends Item {
                         swing - 4.0D, AttributeModifier.Operation.ADDITION));
     }
 
+    /** Ticks of winding up for a throw at full strength. */
+    public int windup() {
+        return Math.max(8, pause * 3 / 4);
+    }
+
     @Override
     public ActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayerEntity) {
-            Combat.hurl((ServerPlayerEntity) player, stack);
+        if (!ClassMessage.allowed(player, classes)) {
+            ClassMessage.refuse(player);
+            return ActionResult.fail(stack);
         }
+        player.startUsingItem(hand);
         return ActionResult.consume(stack);
+    }
+
+    @Override
+    public void releaseUsing(ItemStack stack, World world, LivingEntity entity, int left) {
+        float power = (getUseDuration(stack) - left) / (float) windup();
+        // A tap is a change of mind, not a throw.
+        if (entity instanceof ServerPlayerEntity && power >= 0.3F) {
+            Combat.hurl((ServerPlayerEntity) entity, stack, Math.min(1.0F, power));
+        }
+    }
+
+    @Override
+    public UseAction getUseAnimation(ItemStack stack) {
+        return UseAction.SPEAR;
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack) {
+        return 72000;
     }
 
     @Override

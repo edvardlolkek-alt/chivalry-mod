@@ -18,6 +18,7 @@ import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.ai.attributes.ModifiableAttributeInstance;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.item.CrossbowItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
@@ -134,6 +135,8 @@ public final class Combat {
         return Body.TORSO;
     }
 
+    private static final float SHOT_HEAD_BONUS = 1.6F;
+
     static void swing(ServerPlayerEntity player, int targetId, int aim) {
         ItemStack stack = player.getMainHandItem();
         if (!(stack.getItem() instanceof WeaponItem) || player.getAttackStrengthScale(0.5F) < 0.9F
@@ -201,25 +204,51 @@ public final class Combat {
                 && THROWABLE.contains(stack.getItem().getRegistryName().getPath());
     }
 
-    static void hurl(ServerPlayerEntity player, ItemStack stack) {
+    /** power 0..1: how far the arm was drawn back. */
+    static void hurl(ServerPlayerEntity player, ItemStack stack, float power) {
         ThrowingItem item = (ThrowingItem) stack.getItem();
         if (!item.usableBy(player)) {
             ClassMessage.refuse(player);
             return;
         }
         Body body = Body.of(player);
-        if (body.get("toss") > 0 || stamina(body) < item.stamina || War.helpless(player)) {
+        if (player.getCooldowns().isOnCooldown(item) || stamina(body) < item.stamina || War.helpless(player)) {
             return;
         }
         spend(body, item.stamina);
-        body.set("toss", item.pause);
-        launch(player, stack, item.velocity, item.spread);
+        player.getCooldowns().addCooldown(item, item.pause);
+        launch(player, stack, item.velocity * (0.5F + 0.5F * power), item.spread * (2.0F - power),
+                0.55F + 0.45F * power);
+    }
+
+    /** Attack button with a ranged weapon: lower a drawn bow or arm, or loose a loaded crossbow. */
+    static void ranged(ServerPlayerEntity player) {
+        ItemStack stack = player.getMainHandItem();
+        if (War.helpless(player)) {
+            return;
+        }
+        if (stack.getItem() instanceof BwCrossbowItem && CrossbowItem.isCharged(stack)) {
+            // Steady when aimed, wild from the hip.
+            float spread = player.isUsingItem() ? 0.25F : 4.0F;
+            player.stopUsingItem();
+            CrossbowItem.performShooting(player.level, player, Hand.MAIN_HAND, stack, 3.15F, spread);
+            stack.getOrCreateTag().putBoolean("Charged", false);
+            player.getCooldowns().addCooldown(stack.getItem(), 8);
+        } else if (player.isUsingItem() && drawn(player.getUseItem())) {
+            player.getCooldowns().addCooldown(player.getUseItem().getItem(), 10);
+            player.stopUsingItem();
+        }
+    }
+
+    /** Held drawn, this tires the arm. */
+    public static boolean drawn(ItemStack stack) {
+        return stack.getItem() instanceof BwBowItem || stack.getItem() instanceof ThrowingItem;
     }
 
     static void toss(ServerPlayerEntity player) {
         for (Hand hand : new Hand[]{Hand.OFF_HAND, Hand.MAIN_HAND}) {
             if (player.getItemInHand(hand).getItem() instanceof ThrowingItem) {
-                hurl(player, player.getItemInHand(hand));
+                hurl(player, player.getItemInHand(hand), 0.7F);
                 return;
             }
         }
@@ -231,14 +260,16 @@ public final class Combat {
         }
         spend(body, THROW_COST);
         body.set("toss", 15);
-        launch(player, stack, 1.7F, 0.8F);
+        launch(player, stack, 1.7F, 0.8F, 1.0F);
     }
 
-    private static void launch(ServerPlayerEntity player, ItemStack stack, float velocity, float spread) {
+    private static void launch(ServerPlayerEntity player, ItemStack stack, float velocity, float spread,
+                               float strength) {
         ThrownWeaponEntity flying = new ThrownWeaponEntity(player, player.level);
         ItemStack one = stack.copy();
         one.setCount(1);
         flying.setItem(one);
+        flying.strength = strength;
         flying.shootFromRotation(player, player.xRot, player.yRot, 0.0F, velocity, spread);
         player.level.addFreshEntity(flying);
         player.level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_THROW,
@@ -518,7 +549,12 @@ public final class Combat {
                 : direct instanceof ThrownWeaponEntity ? kindOf(((ThrownWeaponEntity) direct).getItem()) : null;
         if (attacker == null && kind != null && !blocked) {
             if (part == Body.HEAD) {
-                event.setAmount(event.getAmount() * HEAD_BONUS);
+                event.setAmount(event.getAmount() * SHOT_HEAD_BONUS);
+                if (source.getEntity() instanceof ServerPlayerEntity) {
+                    ServerPlayerEntity shooter = (ServerPlayerEntity) source.getEntity();
+                    shooter.playNotifySound(SoundEvents.ARROW_HIT_PLAYER, SoundCategory.PLAYERS, 1.0F, 1.0F);
+                    shooter.displayClientMessage(new TranslationTextComponent("bladewound.headshot"), true);
+                }
             }
             proc(kind, direct instanceof ThrownWeaponEntity ? ((ThrownWeaponEntity) direct).getItem()
                     : ItemStack.EMPTY, target, part);
@@ -633,6 +669,9 @@ public final class Combat {
     /** Where the attacker was aiming; arrows use where they are. Mobs hit a random part. */
     private static int hitPart(DamageSource source, LivingEntity target) {
         LivingEntity attacker = meleeAttacker(source);
+        if (attacker instanceof SparringEntity) {
+            return ((SparringEntity) attacker).aim;
+        }
         if (attacker instanceof PlayerEntity) {
             Body own = Body.of(attacker);
             if (own.get("aim") > 0 && own.get("aimAt") == target.getId()) {
@@ -691,6 +730,15 @@ public final class Combat {
         }
         Body body = Body.of(entity);
         body.countDown("counter");
+        body.countDown("spar");
+        if (entity instanceof PlayerEntity && entity.isUsingItem() && drawn(entity.getUseItem())
+                && entity.getTicksUsingItem() > 20) {
+            spend(body, 0.5F);
+            if (stamina(body) < 1) {
+                ((PlayerEntity) entity).getCooldowns().addCooldown(entity.getUseItem().getItem(), 20);
+                entity.stopUsingItem();
+            }
+        }
         body.countDown("bash");
         body.countDown("drink");
         body.countDown("dodge");

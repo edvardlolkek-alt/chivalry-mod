@@ -28,6 +28,9 @@ public final class Army {
 
     public static final RegistryObject<EntityType<WarriorEntity>> CRUSADER = warrior("crusader");
     public static final RegistryObject<EntityType<WarriorEntity>> SARACEN = warrior("saracen");
+    public static final RegistryObject<EntityType<SparringEntity>> SPARRING = ENTITIES.register("sparring",
+            () -> EntityType.Builder.<SparringEntity>of(SparringEntity::new, EntityClassification.MISC)
+                    .sized(0.6F, 1.95F).clientTrackingRange(10).build("sparring"));
 
     static {
         for (String side : SIDES) {
@@ -57,6 +60,11 @@ public final class Army {
         }
     }
 
+    static {
+        ITEMS.register("sparring_bot",
+                () -> new SparringItem(new Item.Properties().tab(Weapons.GROUP).stacksTo(16)));
+    }
+
     private Army() {
     }
 
@@ -72,6 +80,7 @@ public final class Army {
         modBus.addListener((EntityAttributeCreationEvent event) -> {
             event.put(CRUSADER.get(), WarriorEntity.attributes());
             event.put(SARACEN.get(), WarriorEntity.attributes());
+            event.put(SPARRING.get(), SparringEntity.attributes());
         });
     }
 

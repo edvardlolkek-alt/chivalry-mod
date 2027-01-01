@@ -70,6 +70,7 @@ public final class ClientSetup {
         ClientRegistry.registerKeyBinding(THROW);
         RenderingRegistry.registerEntityRenderingHandler(Weapons.THROWN.get(),
                 manager -> new SpriteRenderer<>(manager, Minecraft.getInstance().getItemRenderer(), 1.6F, true));
+        RenderingRegistry.registerEntityRenderingHandler(Army.SPARRING.get(), SparringRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(Weapons.ARROW.get(), BoltRenderer::new);
         event.enqueueWork(ClientSetup::bows);
         event.enqueueWork(() -> Weapons.ALL.forEach(weapon -> ItemModelsProperties.register(weapon.get(),
