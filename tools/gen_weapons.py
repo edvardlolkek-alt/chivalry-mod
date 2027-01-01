@@ -183,7 +183,7 @@ def mix(a, b, t):
     t = max(0.0, min(1.0, t))
     return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
 
-def texture(shape, p, size=64):
+def texture(shape, p, size=64, size_of='n'):
     k = size / 32.0
     r = math.sqrt(2)
     cells = {}
@@ -210,6 +210,16 @@ def texture(shape, p, size=64):
     for key, (material, u, v) in list(cells.items()):
         if hafted and material == 'wood' and 5 < u < 12 and abs(v) < 2.2:
             cells[key] = ('leather', u, v)
+    # fittings: a ring below the head, langets along the haft, a shod butt, and a red wrap on pole arms
+    if hafted and shape != 'staff':
+        low = 6 if p.get('short') else 0
+        high = (30 if p.get('short') else 36) - (5 if p.get('tip') else 1)
+        for key, (material, u, v) in list(cells.items()):
+            if material != 'wood': continue
+            if u < low + 2.2: cells[key] = ('steel', u, v)
+            elif high - 13 < u <= high - 11.6 or 12 <= u < 13.2: cells[key] = ('brass', u, v)
+            elif high - 11 < u and abs(v) < 0.45: cells[key] = ('steel', u, v)
+            elif not p.get('short') and size_of == 'p' and high - 16 < u <= high - 13: cells[key] = ('cloth', u, v)
     for (x, y), (material, u, v) in cells.items():
         lit = depth(x, y, -1, -1, material)      # distance to the edge facing the light
         shade = depth(x, y, 1, 1, material)
@@ -220,7 +230,13 @@ def texture(shape, p, size=64):
             elif shade <= 2: c = mix(c, (62, 68, 88), 0.75 - 0.3 * (shade - 1))
             if shape == 'blade' and abs(v - p.get('curve', 0) * max(0, (u - 14) / 22) ** 2) < 0.45 \
                     and 36 - p['length'] * 36 + 1 < u < 36 - 7 and p['width'] >= 2:
-                c = mix(c, (84, 92, 112), 0.65)          # fuller
+                c = mix(c, (52, 60, 84), 0.75)           # fuller, with runes cut into it
+                if 0.9 < u % 3.4 < 1.7: c = (214, 176, 92)
+            # two facets either side of a ridge, and a framed face on heavy heads
+            if shape == 'blade' and lit > 2 and shade > 2:
+                c = mix(c, (255, 255, 255), 0.22) if v < -0.5 else mix(c, (70, 78, 102), 0.22) if v > 0.5 else c
+            elif shape != 'blade' and (lit == 4 or shade == 4): c = mix(c, (58, 64, 86), 0.5)
+            elif shape != 'blade' and lit == 3: c = mix(c, (255, 255, 255), 0.35)
             c = mix(c, (96, 104, 120), 0.35 if n > 0.93 else 0)
         elif material == 'wood':
             grain = math.sin(v * 4.2 + math.sin(u * 0.7) * 2.2)
@@ -228,6 +244,8 @@ def texture(shape, p, size=64):
             if lit <= 2: c = mix(c, (202, 160, 102), 0.6)
             elif shade <= 2: c = mix(c, (52, 32, 20), 0.6)
             if n > 0.9: c = mix(c, (70, 44, 26), 0.6)
+        elif material == 'cloth':
+            c = mix((190, 40, 40), (104, 14, 28), 0.5 + 0.5 * math.sin(u * 2.4 + v))
         elif material == 'leather':
             c = (92, 52, 34) if (u + v * 0.9) % 2.2 > 0.7 else (46, 26, 20)
             if lit <= 1: c = mix(c, (160, 104, 66), 0.5)
@@ -237,6 +255,14 @@ def texture(shape, p, size=64):
             if lit <= 2: c = mix(c, (255, 240, 180), 0.75)
             elif shade <= 2: c = mix(c, (92, 62, 24), 0.7)
         img.putpixel((x, y), c + (255,))
+    # a red stone where the guard crosses the grip and in the pommel
+    if shape == 'blade' and p['width'] >= 1.9:
+        start = 36 - p['length'] * 36
+        for at in (start - 1.0, start - 10.5):
+            for (x, y), (material, u, v) in cells.items():
+                d = math.hypot(u - at, v)
+                if d < 1.25 and material == 'brass':
+                    img.putpixel((x, y), ((255, 150, 140) if d < 0.55 and v < 0 else (176, 24, 40)) + (255,))
     # outline tinted by the material next to it
     src = img.copy()
     for x in range(size):
@@ -330,7 +356,7 @@ mats = materials()
 rows = []
 names = {'ru_ru': {}, 'en_us': {}}
 for wid, en, ru, kind, hands, size, reach, speed, dmg, stab, over, shape, p in W:
-    texture(shape, p).save(f'{A}/textures/item/{wid}.png')
+    texture(shape, p, size_of=size).save(f'{A}/textures/item/{wid}.png')
     json.dump(model(wid, shape, p, size), open(f'{A}/models/item/{wid}.json', 'w'))
     if True:
         json.dump(model(wid, shape, p, size, True), open(f'{A}/models/item/{wid}_blocking.json', 'w'))
@@ -407,4 +433,5 @@ exec(open('tools/gen_army.py').read())
 exec(open('tools/gen_classes.py').read())
 exec(open('tools/gen_ranged.py').read())
 exec(open('tools/gen_bot.py').read())
+exec(open('tools/gen_crusader.py').read())
 exec(open('tools/gen_legend.py').read())

@@ -109,9 +109,8 @@ def sheet(path, parts):
     img.save(path)
 
 M = f'{A}/textures/models/armor'
-# the crusader wears hand-made art: the vanilla part of a 256 x 256 sheet, at twice the vanilla detail
-for layer in (1, 2):
-    Image.open(f'tools/art/crusader_layer_{layer}.png').save(f'{M}/crusader_layer_{layer}.png')
+sheet(f'{M}/crusader_layer_1.png', [(HEAD, helm_c), (BODY, body_c), (ARM, arm_c), (LEG, boots_c)])
+sheet(f'{M}/crusader_layer_2.png', [(LEG, legs_c), (BODY, waist(LEATHER, GOLD))])
 sheet(f'{M}/caliphate_layer_1.png', [(HEAD, helm_s), (HAT, turban), (BODY, body_s), (ARM, arm_s), (LEG, boots_s)])
 sheet(f'{M}/caliphate_layer_2.png', [(LEG, legs_s), (BODY, waist(CROSS, GOLD))])
 
@@ -145,7 +144,8 @@ LOOK = {'crusader': {'helmet': (STEEL, GOLD), 'chestplate': (WHITE, CROSS), 'leg
         'caliphate': {'helmet': (STEEL, WHITE), 'chestplate': (GREEN, GOLD), 'leggings': (BLACK, GOLD), 'boots': (LEATHER, GOLD)}}
 for side, pieces in LOOK.items():
     for piece, (a, b) in pieces.items():
-        picture(f'{A}/textures/item/{side}_{piece}.png', ICONS[piece], {'o': (30, 24, 28), 'a': a, 'b': b})
+        if side != 'crusader':
+            picture(f'{A}/textures/item/{side}_{piece}.png', ICONS[piece], {'o': (30, 24, 28), 'a': a, 'b': b})
         dump(f'{A}/models/item/{side}_{piece}.json', {"parent": "minecraft:item/generated",
              "textures": {"layer0": f"bladewound:item/{side}_{piece}"}})
     wool = 'minecraft:white_wool' if side == 'crusader' else 'minecraft:green_wool'
