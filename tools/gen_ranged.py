@@ -100,6 +100,12 @@ recipe('heavy_bow', [' LT', 'I T', ' LT'], L='#minecraft:logs', I=FE, T=S_)
 recipe('war_crossbow', ['SIS', 'TST', ' S '], S=ST_, I=FE, T=S_)
 recipe('heavy_crossbow', ['IBI', 'TST', ' S '], S=ST_, I=FE, T=S_, B='minecraft:iron_block')
 
+for name in ('war_arrow', 'bolt'):   # four at a time, as in vanilla
+    path = f'{R}/data/bladewound/recipes/{name}.json'
+    made = json.load(open(path))
+    made['result']['count'] = 4
+    dump(path, made)
+
 TEXT = {'item.bladewound.javelin': ('Дротик', 'Javelin'), 'item.bladewound.throwing_axe': ('Метательный топор', 'Throwing Axe'),
         'item.bladewound.throwing_knife': ('Метательный нож', 'Throwing Knife'), 'item.bladewound.mallet': ('Метательный молоток', 'Mallet'),
         'item.bladewound.war_arrow': ('Боевая стрела', 'War Arrow'), 'item.bladewound.bolt': ('Болт', 'Bolt'),
