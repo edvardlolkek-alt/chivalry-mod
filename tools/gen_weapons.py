@@ -453,7 +453,7 @@ exec(open('tools/gen_hud.py').read())
 exec(open('tools/gen_extra.py').read())
 exec(open('tools/gen_army.py').read())
 exec(open('tools/gen_classes.py').read())
-exec(open('tools/gen_ranged.py').read())
+exec(open('tools/gen_ranged.py').read(), dict(globals()))   # its own names
 exec(open('tools/gen_bot.py').read())
 exec(open('tools/gen_crusader.py').read())
 exec(open('tools/gen_legend.py').read())

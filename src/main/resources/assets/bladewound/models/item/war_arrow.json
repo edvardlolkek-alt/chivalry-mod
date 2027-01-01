@@ -2,5 +2,75 @@
  "parent": "minecraft:item/handheld",
  "textures": {
   "layer0": "bladewound:item/war_arrow"
+ },
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    0,
+    -90,
+    55
+   ],
+   "translation": [
+    0.0,
+    -0.548,
+    1.555
+   ],
+   "scale": [
+    0.704,
+    0.704,
+    0.704
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    -90,
+    25
+   ],
+   "translation": [
+    1.13,
+    -0.163,
+    0.208
+   ],
+   "scale": [
+    0.803,
+    0.803,
+    0.803
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    0,
+    90,
+    -55
+   ],
+   "translation": [
+    0.0,
+    -0.548,
+    1.555
+   ],
+   "scale": [
+    0.704,
+    0.704,
+    0.704
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    0,
+    90,
+    -25
+   ],
+   "translation": [
+    1.13,
+    -0.163,
+    0.208
+   ],
+   "scale": [
+    0.803,
+    0.803,
+    0.803
+   ]
+  }
  }
 }

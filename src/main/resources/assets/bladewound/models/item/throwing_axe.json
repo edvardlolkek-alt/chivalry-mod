@@ -2,5 +2,75 @@
  "parent": "minecraft:item/handheld",
  "textures": {
   "layer0": "bladewound:item/throwing_axe"
+ },
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    0,
+    -90,
+    55
+   ],
+   "translation": [
+    0.0,
+    1.923,
+    0.667
+   ],
+   "scale": [
+    0.555,
+    0.555,
+    0.555
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    -90,
+    25
+   ],
+   "translation": [
+    1.13,
+    2.833,
+    0.755
+   ],
+   "scale": [
+    0.641,
+    0.641,
+    0.641
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    0,
+    90,
+    -55
+   ],
+   "translation": [
+    0.0,
+    1.923,
+    0.667
+   ],
+   "scale": [
+    0.555,
+    0.555,
+    0.555
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    0,
+    90,
+    -25
+   ],
+   "translation": [
+    1.13,
+    2.833,
+    0.755
+   ],
+   "scale": [
+    0.641,
+    0.641,
+    0.641
+   ]
+  }
  }
 }

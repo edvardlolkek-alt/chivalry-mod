@@ -2,5 +2,75 @@
  "parent": "minecraft:item/handheld",
  "textures": {
   "layer0": "bladewound:item/javelin"
+ },
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    0,
+    -90,
+    55
+   ],
+   "translation": [
+    0.0,
+    1.248,
+    1.498
+   ],
+   "scale": [
+    1.429,
+    1.429,
+    1.429
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    -90,
+    25
+   ],
+   "translation": [
+    1.13,
+    1.145,
+    0.874
+   ],
+   "scale": [
+    1.306,
+    1.306,
+    1.306
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    0,
+    90,
+    -55
+   ],
+   "translation": [
+    0.0,
+    1.248,
+    1.498
+   ],
+   "scale": [
+    1.429,
+    1.429,
+    1.429
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    0,
+    90,
+    -25
+   ],
+   "translation": [
+    1.13,
+    1.145,
+    0.874
+   ],
+   "scale": [
+    1.306,
+    1.306,
+    1.306
+   ]
+  }
  }
 }

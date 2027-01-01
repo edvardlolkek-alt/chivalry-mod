@@ -2,5 +2,75 @@
  "parent": "minecraft:item/handheld",
  "textures": {
   "layer0": "bladewound:item/mallet"
+ },
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    0,
+    -90,
+    55
+   ],
+   "translation": [
+    -0.0,
+    1.979,
+    0.47
+   ],
+   "scale": [
+    0.538,
+    0.538,
+    0.538
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    -90,
+    25
+   ],
+   "translation": [
+    1.13,
+    2.902,
+    0.566
+   ],
+   "scale": [
+    0.606,
+    0.606,
+    0.606
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    0,
+    90,
+    -55
+   ],
+   "translation": [
+    -0.0,
+    1.979,
+    0.47
+   ],
+   "scale": [
+    0.538,
+    0.538,
+    0.538
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    0,
+    90,
+    -25
+   ],
+   "translation": [
+    1.13,
+    2.902,
+    0.566
+   ],
+   "scale": [
+    0.606,
+    0.606,
+    0.606
+   ]
+  }
  }
 }

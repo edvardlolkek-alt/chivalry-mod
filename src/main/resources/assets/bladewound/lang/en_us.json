@@ -323,6 +323,7 @@
  "item.bladewound.war_crossbow": "Crossbow",
  "item.bladewound.heavy_crossbow": "Heavy Crossbow",
  "entity.bladewound.arrow": "Arrow",
+ "entity.bladewound.javelin": "Javelin",
  "bladewound.stat.thrown": "Thrown damage: %s",
  "bladewound.throw_hint": "Right click or G: throw (G also from the off hand)",
  "bladewound.class.only": "Class: %s",

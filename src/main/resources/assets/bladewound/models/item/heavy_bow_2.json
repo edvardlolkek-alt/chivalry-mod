@@ -2,5 +2,75 @@
  "parent": "minecraft:item/bow",
  "textures": {
   "layer0": "bladewound:item/heavy_bow_2"
+ },
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    -80,
+    260,
+    -40
+   ],
+   "translation": [
+    -1.007,
+    -2.61,
+    6.184
+   ],
+   "scale": [
+    1.71,
+    1.71,
+    1.71
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    -80,
+    -280,
+    40
+   ],
+   "translation": [
+    -0.36,
+    -5.679,
+    2.471
+   ],
+   "scale": [
+    1.71,
+    1.71,
+    1.71
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    -90,
+    25
+   ],
+   "translation": [
+    1.13,
+    2.747,
+    2.129
+   ],
+   "scale": [
+    0.918,
+    0.918,
+    0.918
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    0,
+    90,
+    -25
+   ],
+   "translation": [
+    1.13,
+    2.143,
+    0.835
+   ],
+   "scale": [
+    0.918,
+    0.918,
+    0.918
+   ]
+  }
  }
 }

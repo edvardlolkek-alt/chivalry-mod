@@ -36,6 +36,12 @@ public final class Weapons {
     public static final RegistryObject<EntityType<ThrownWeaponEntity>> THROWN = ENTITIES.register("thrown_weapon",
             () -> EntityType.Builder.<ThrownWeaponEntity>of(ThrownWeaponEntity::new, EntityClassification.MISC)
                     .sized(0.4F, 0.4F).clientTrackingRange(4).updateInterval(10).build("thrown_weapon"));
+    public static final RegistryObject<EntityType<JavelinEntity>> JAVELIN_FLYING = ENTITIES.register("javelin",
+            () -> EntityType.Builder.<JavelinEntity>of(JavelinEntity::new, EntityClassification.MISC)
+                    .sized(0.4F, 0.4F).clientTrackingRange(4).updateInterval(20).build("javelin"));
+    public static final RegistryObject<Item> JAVELIN = ITEMS.register("javelin",
+            () -> new ThrowingItem(new Item.Properties().tab(Weapons.GROUP).stacksTo(5),
+                    Kind.CUT, 9, 2.0F, 0.5F, 24, 14, 6, 1.3D, "archer"));
     public static final RegistryObject<Block> FORGE = BLOCKS.register("warrior_forge", ForgeBlock::new);
 
     public static final RegistryObject<Item> ROPE =
@@ -59,8 +65,6 @@ public final class Weapons {
 
     static {
         // Properties, kind, thrown damage, speed, spread, pause, stamina, melee damage and speed, classes.
-        ITEMS.register("javelin", () -> new ThrowingItem(new Item.Properties().tab(GROUP).stacksTo(5),
-                Kind.CUT, 9, 2.0F, 0.5F, 24, 14, 6, 1.3D, "archer"));
         ITEMS.register("throwing_axe", () -> new ThrowingItem(new Item.Properties().tab(GROUP).stacksTo(3),
                 Kind.CHOP, 10, 1.4F, 1.0F, 28, 16, 6, 1.2D, "archer", "knight"));
         ITEMS.register("throwing_knife", () -> new ThrowingItem(new Item.Properties().tab(GROUP).stacksTo(8),

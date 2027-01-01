@@ -10,6 +10,7 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.SoundEvents;
 import net.minecraft.util.Hand;
 import net.minecraft.item.Items;
+import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.item.Item;
 import net.minecraftforge.event.entity.player.CriticalHitEvent;
 import net.minecraftforge.eventbus.api.Event;
@@ -283,11 +284,17 @@ public final class Combat {
 
     private static void launch(ServerPlayerEntity player, ItemStack stack, float velocity, float spread,
                                float strength) {
-        ThrownWeaponEntity flying = new ThrownWeaponEntity(player, player.level);
-        ItemStack one = stack.copy();
-        one.setCount(1);
-        flying.setItem(one);
-        flying.strength = strength;
+        ProjectileEntity flying;
+        if (stack.getItem() == Weapons.JAVELIN.get()) {
+            flying = new JavelinEntity(player, player.level, ((ThrowingItem) stack.getItem()).thrown * strength);
+        } else {
+            ThrownWeaponEntity weapon = new ThrownWeaponEntity(player, player.level);
+            ItemStack one = stack.copy();
+            one.setCount(1);
+            weapon.setItem(one);
+            weapon.strength = strength;
+            flying = weapon;
+        }
         flying.shootFromRotation(player, player.xRot, player.yRot, 0.0F, velocity, spread);
         player.level.addFreshEntity(flying);
         player.level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_THROW,
@@ -590,7 +597,7 @@ public final class Combat {
         Entity direct = source.getDirectEntity();
         Kind kind = attacker != null ? kindOf(attacker.getMainHandItem())
                 : direct instanceof BwArrowEntity ? Kind.CUT
-                : direct instanceof ThrownWeaponEntity ? kindOf(((ThrownWeaponEntity) direct).getItem()) : null;
+                : thrownItem(direct) != null ? kindOf(thrownItem(direct)) : null;
         if (attacker == null && kind != null && !blocked) {
             if (part == Body.HEAD) {
                 event.setAmount(event.getAmount() * SHOT_HEAD_BONUS);
@@ -600,8 +607,8 @@ public final class Combat {
                     shooter.displayClientMessage(new TranslationTextComponent("bladewound.headshot"), true);
                 }
             }
-            proc(kind, direct instanceof ThrownWeaponEntity ? ((ThrownWeaponEntity) direct).getItem()
-                    : ItemStack.EMPTY, target, part);
+            ItemStack thrown = thrownItem(direct);
+            proc(kind, thrown != null ? thrown : ItemStack.EMPTY, target, part);
         }
         WarArmor armour = WarArmor.over(target, part);
         if (armour != null && kind != null) {
@@ -662,6 +669,12 @@ public final class Combat {
     private static boolean holdsKite(LivingEntity entity) {
         return entity.getOffhandItem().getItem() instanceof BwShieldItem
                 && ((BwShieldItem) entity.getOffhandItem().getItem()).kind == ShieldKind.KITE;
+    }
+
+    /** What a thrown weapon in flight is made of, or null for anything else. */
+    private static ItemStack thrownItem(Entity direct) {
+        return direct instanceof ThrownWeaponEntity ? ((ThrownWeaponEntity) direct).getItem()
+                : direct instanceof JavelinEntity ? ((JavelinEntity) direct).item() : null;
     }
 
     static Kind kindOf(ItemStack stack) {

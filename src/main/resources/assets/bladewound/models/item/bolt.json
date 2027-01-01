@@ -2,5 +2,75 @@
  "parent": "minecraft:item/handheld",
  "textures": {
   "layer0": "bladewound:item/bolt"
+ },
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    0,
+    -90,
+    55
+   ],
+   "translation": [
+    0.0,
+    -0.579,
+    1.456
+   ],
+   "scale": [
+    0.415,
+    0.415,
+    0.415
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    -90,
+    25
+   ],
+   "translation": [
+    1.13,
+    -0.026,
+    0.161
+   ],
+   "scale": [
+    0.545,
+    0.545,
+    0.545
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    0,
+    90,
+    -55
+   ],
+   "translation": [
+    0.0,
+    -0.579,
+    1.456
+   ],
+   "scale": [
+    0.415,
+    0.415,
+    0.415
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    0,
+    90,
+    -25
+   ],
+   "translation": [
+    1.13,
+    -0.026,
+    0.161
+   ],
+   "scale": [
+    0.545,
+    0.545,
+    0.545
+   ]
+  }
  }
 }

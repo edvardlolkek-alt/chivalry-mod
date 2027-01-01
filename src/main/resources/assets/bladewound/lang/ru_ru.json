@@ -323,6 +323,7 @@
  "item.bladewound.war_crossbow": "Арбалет",
  "item.bladewound.heavy_crossbow": "Тяжёлый арбалет",
  "entity.bladewound.arrow": "Стрела",
+ "entity.bladewound.javelin": "Дротик",
  "bladewound.stat.thrown": "Урон броска: %s",
  "bladewound.throw_hint": "ПКМ или G: бросить (G — и из левой руки)",
  "bladewound.class.only": "Класс: %s",
