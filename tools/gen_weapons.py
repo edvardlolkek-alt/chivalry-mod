@@ -310,14 +310,14 @@ def rot(x, y, z):
     return mul(mul(r(0, x), r(1, y)), r(2, z))
 
 GRIP = (-4.5, -4.5, 0)   # where the hand is on a vanilla sword sprite
-# how long each weapon is in the hand, the arming sword being 1
-LENGTH = dict(knife=.55, dagger=.65, katar=.65, cudgel=.75, hatchet=.75, short_sword=.8, maximus_gladius=.85,
-    arming_sword=1.0, hand_axe=.95, mace=.95, warhammer=.95, war_pick=1.0, morning_star=1.0, falchion=1.05,
-    cavalry_sword=1.2, rapier=1.25, shovel=1.35, longsword=1.4, messer=1.35, sledgehammer=1.3, battle_axe=1.45,
-    maul=1.4, heavy_mace=1.35, two_handed_hammer=1.5, war_axe=1.5, short_spear=1.75, war_club=1.5, goedendag=1.65,
-    dane_axe=1.75, naugladur_hammer=1.55, turin_hammer=1.6, magni_axe=1.65, greatsword=1.8, tarim_sword=1.85,
-    highland_sword=2.1, executioners_axe=1.8, poleaxe=1.85, polehammer=1.9, quarterstaff=1.95, glaive=2.15,
-    halberd=2.3, spear=2.5)
+# real overall length in metres; a block is a metre
+LENGTH = dict(knife=.32, dagger=.45, katar=.48, cudgel=.65, hatchet=.6, short_sword=.75, maximus_gladius=.75,
+    arming_sword=1.0, hand_axe=.8, mace=.75, warhammer=.75, war_pick=.85, morning_star=.8, falchion=.95,
+    cavalry_sword=1.1, rapier=1.2, shovel=1.2, longsword=1.3, messer=1.15, sledgehammer=1.05, battle_axe=1.35,
+    maul=1.25, heavy_mace=1.15, two_handed_hammer=1.35, war_axe=1.4, short_spear=1.9, war_club=1.3, goedendag=1.5,
+    dane_axe=1.65, naugladur_hammer=1.4, turin_hammer=1.45, magni_axe=1.5, greatsword=1.7, tarim_sword=1.55,
+    highland_sword=1.85, executioners_axe=1.6, poleaxe=1.85, polehammer=1.9, quarterstaff=2.0, glaive=2.3,
+    halberd=2.3, spear=2.6)
 DRAWN = {}                       # the length of each picture, corner to corner, filled as they are painted
 
 def extent(img):
@@ -325,9 +325,11 @@ def extent(img):
     return (max(px) - min(px)) / img.width
 
 def factors(wid):
-    """How much to scale the model: third person in full, first person gentler so it does not fill the screen."""
-    real = LENGTH[wid] * DRAWN['arming_sword'] / DRAWN[wid]
-    return min(3.0, real), min(1.5, real ** 0.5)
+    """How much to scale the model. Third person: the picture's diagonal comes out at the real length (the
+    player is drawn a little shrunk). First person: bigger than vanilla, long weapons less than in full."""
+    third = LENGTH[wid] * 1.07 * math.sqrt(2) / DRAWN[wid] / .85
+    first = min(2.1, 1.35 * LENGTH[wid] ** 0.6)
+    return min(4.6, third), first
 
 def grip(wid, shape, p):
     """Where this sprite's handle is, in 16 pixel units from its middle."""
@@ -356,7 +358,7 @@ def display(wid, shape, p, size, blocking):
          "firstperson_righthand": first, "firstperson_lefthand": left(first)}
     if blocking:   # the blade across the view, like the old sword block
         m = rot(0, 15, 107)
-        s = .68 * k1
+        s = .68 * min(k1, 1.35)          # a long blade must not hide the whole view
         t = [round((-3.5, 3.2, -0.5)[i] - s * sum(m[i][j] * g[j] for j in range(3)), 3) for i in range(3)]
         d["firstperson_righthand"] = {"rotation": [0, 15, 107], "translation": t, "scale": [round(s, 3)] * 3}
         d["firstperson_lefthand"] = d["firstperson_righthand"]     # mirrored by the game: a pair crosses
