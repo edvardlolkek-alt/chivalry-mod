@@ -22,6 +22,12 @@ public final class BwArrowEntity extends AbstractArrowEntity {
         this.bolt = bolt;
     }
 
+    /** No random extra damage: the same shot always hurts the same. */
+    @Override
+    public void setCritArrow(boolean critical) {
+        super.setCritArrow(false);
+    }
+
     @Override
     protected ItemStack getPickupItem() {
         return new ItemStack(bolt ? Weapons.BOLT.get() : Weapons.WAR_ARROW.get());

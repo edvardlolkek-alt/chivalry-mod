@@ -74,7 +74,7 @@ public final class Plans {
     }
 
     public static float damage(ItemStack stack) {
-        return ((WeaponItem) stack.getItem()).stats.damage + sum(stack, DMG);
+        return ((WeaponItem) stack.getItem()).stats.damage * (1 + sum(stack, DMG));
     }
 
     public static float speed(ItemStack stack) {
@@ -107,8 +107,7 @@ public final class Plans {
             if (value == 0) {
                 continue;
             }
-            boolean percent = !(i == DMG || i == REACH || i == KNOCK || i == DUEL || i == CROWD
-                    || i == PARRY || i == BASH);
+            boolean percent = !(i == REACH || i == KNOCK || i == PARRY || i == BASH);
             String number = percent ? Math.round(value * 100) + "%"
                     : value == Math.round(value) ? String.valueOf(Math.round(value)) : String.valueOf(value);
             boolean good = (i == STAM || i == COST) ? value < 0 : value > 0;

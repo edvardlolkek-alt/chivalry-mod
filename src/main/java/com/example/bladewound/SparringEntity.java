@@ -228,7 +228,7 @@ public final class SparringEntity extends CreatureEntity {
         Vector3d look = getViewVector(1.0F);
         if (stance() == GUARD && !bash && (!missile || !getOffhandItem().isEmpty())
                 && look.x * to.x + look.z * to.z > 0.3D) {
-            stamina -= amount * 4;
+            stamina -= amount * 2.5F;
             blocked++;
             level.playSound(null, getX(), getY(), getZ(), BladeWound.CLASH.get(), SoundCategory.PLAYERS, 1.0F, 1.0F);
             if (stamina <= 0) {

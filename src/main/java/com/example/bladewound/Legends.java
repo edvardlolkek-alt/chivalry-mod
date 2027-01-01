@@ -8,11 +8,11 @@ public final class Legends {
     private static final Map<String, float[]> ALL = new HashMap<>();
 
     static {
-        add("naugladur_hammer", Plans.KNOCK, 0.7F, Plans.FRACT, 0.2F);
-        add("turin_hammer", Plans.PIERCE, 0.35F, Plans.CRACK, 0.35F);
+        add("naugladur_hammer", Plans.KNOCK, 0.7F, Plans.FRACT, 0.12F);
+        add("turin_hammer", Plans.PIERCE, 0.35F, Plans.CRACK, 0.2F);
         add("magni_axe", Plans.EXECUTE, 0.3F, Plans.HOOK, 0.25F);
-        add("maximus_gladius", Plans.CROWD, 2.0F, Plans.COUNTER, 0.2F);
-        add("tarim_sword", Plans.BLEED, 0.3F, Plans.HEAL, 0.12F);
+        add("maximus_gladius", Plans.CROWD, 0.15F, Plans.COUNTER, 0.15F);
+        add("tarim_sword", Plans.BLEED, 0.15F, Plans.HEAL, 0.12F);
     }
 
     private Legends() {

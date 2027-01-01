@@ -10,6 +10,9 @@ import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.SoundEvents;
 import net.minecraft.util.Hand;
 import net.minecraft.item.Items;
+import net.minecraft.item.Item;
+import net.minecraftforge.event.entity.player.CriticalHitEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ai.attributes.Attribute;
@@ -56,11 +59,17 @@ public final class Combat {
     /** Two weapons: faster, but each hit is weaker and a little cheaper. */
     private static final float PAIR_SPEED = -0.15F;
     /** Share of the second weapon's damage and stamina added to a double strike. */
-    private static final float PAIR_DAMAGE = 0.6F;
+    private static final float PAIR_DAMAGE = 0.35F;
     private static final float PAIR_STAMINA = 0.8F;
     private static final float PAIR_BLOCK = 0.15F;
     private static final float HEAD_BONUS = 1.25F;
-    private static final float COMBO_BONUS = 1.3F;
+    private static final float COMBO_BONUS = 1.25F;
+    /** Share of damage a wide two-handed swing does to those beside the target. */
+    private static final float CLEAVE = 0.4F;
+    /** Stamina to stop one point of damage with a weapon. */
+    private static final float BLOCK_ONE_HANDED = 2.8F, BLOCK_TWO_HANDED = 2.3F;
+    /** A guard raised again this soon after lowering it cannot parry. */
+    private static final int PARRY_RECOVERY = 12;
     private static final UUID CALIPHATE_ID = UUID.fromString("5b0a1f4e-7a2d-4e4b-9d55-1c8e2f6a9b10");
     private static final UUID PLATE_ID = UUID.fromString("6c2b7a10-9d0e-4f57-a4c1-52b1f0e9a771");
     private static final UUID CRUSADER_ID = UUID.fromString("9c3e7d21-44b0-4f0a-8f9e-2a6d5b1c7e42");
@@ -93,6 +102,15 @@ public final class Combat {
         if (!player.level.isClientSide && player.getMainHandItem().getItem() instanceof WeaponItem
                 && player.getAttackStrengthScale(0.5F) < EARLY) {
             event.setCanceled(true);
+        }
+    }
+
+    /** No vanilla jumping criticals: hopping must not be the best way to fight. */
+    @SubscribeEvent
+    public void onCritical(CriticalHitEvent event) {
+        Item held = event.getPlayer().getMainHandItem().getItem();
+        if (held instanceof WeaponItem || held instanceof ThrowingItem) {
+            event.setResult(Event.Result.DENY);
         }
     }
 
@@ -139,7 +157,7 @@ public final class Combat {
 
     static void swing(ServerPlayerEntity player, int targetId, int aim) {
         ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof WeaponItem) || player.getAttackStrengthScale(0.5F) < 0.9F
+        if (!(stack.getItem() instanceof WeaponItem) || player.getAttackStrengthScale(0.5F) < EARLY
                 || player.isUsingItem() || War.helpless(player)) {
             return;
         }
@@ -181,8 +199,8 @@ public final class Combat {
             return;
         }
         spend(body, DODGE_COST);
-        body.set("dodge", 20);
-        body.set("iframes", 8);
+        body.set("dodge", 30);
+        body.set("iframes", 6);
         player.level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 0.6F, 1.5F);
     }
@@ -302,11 +320,11 @@ public final class Combat {
         }
         ShieldKind kind = ((BwShieldItem) player.getUseItem().getItem()).kind;
         Body body = Body.of(player);
-        if (body.get("bash") > 0 || stamina(body) < 20 || War.helpless(player)) {
+        if (body.get("bash") > 0 || stamina(body) < 25 || War.helpless(player)) {
             return;
         }
-        body.set("bash", kind == ShieldKind.BUCKLER ? 20 : 35);
-        spend(body, 20);
+        body.set("bash", kind == ShieldKind.BUCKLER ? 40 : 60);
+        spend(body, 25);
         Vector3d look = player.getViewVector(1.0F);
         for (LivingEntity target : player.level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(2.5D), other -> other != player && other.isAlive())) {
@@ -322,7 +340,7 @@ public final class Combat {
             target.knockback(0.8F, -look.x, -look.z);
             target.hurtMarked = true;
             target.addEffect(new EffectInstance(Effects.MOVEMENT_SLOWDOWN, 20, 2));
-            interrupt(target, 30);
+            interrupt(target, 20);
             break;
         }
         player.level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SHIELD_BLOCK,
@@ -352,12 +370,42 @@ public final class Combat {
         DamageSource source = event.getSource();
         LivingEntity attacker = meleeAttacker(source);
         if (attacker instanceof PlayerEntity && attacker.getMainHandItem().getItem() instanceof WeaponItem) {
+            if (beside(attacker, target)) {
+                if (!cleaves(attacker.getMainHandItem())) {
+                    event.setCanceled(true);
+                    return;
+                }
+                event.setAmount(Plans.damage(attacker.getMainHandItem()) * CLEAVE);
+            } else {
+                Body own = Body.of(attacker);
+                if (own.get("aim") > 0 && own.get("charge") < 100) {
+                    // A swing accepted early because of lag is not weakened for it.
+                    float charge = own.get("charge") / 100.0F;
+                    event.setAmount(event.getAmount() / (0.2F + charge * charge * 0.8F));
+                }
+            }
             event.setAmount(attackBonus((PlayerEntity) attacker, target, event.getAmount()));
             Body.of(attacker).set("raw", Math.round(event.getAmount() * 100));
         }
         if (target instanceof PlayerEntity) {
             block((PlayerEntity) target, source, attacker, event);
         }
+    }
+
+    /** Caught by the sweep of a swing aimed at somebody else. */
+    private static boolean beside(LivingEntity attacker, LivingEntity target) {
+        if (!(attacker instanceof PlayerEntity)) {
+            return false;
+        }
+        Body own = Body.of(attacker);
+        return own.get("aim") > 0 && own.get("aimAt") != target.getId();
+    }
+
+    /** Two-handed edges carry through a crowd; points, hammers and small blades do not. */
+    private static boolean cleaves(ItemStack stack) {
+        WeaponTable.Stats stats = ((WeaponItem) stack.getItem()).stats;
+        return stats.twoHanded && stats.kind != Kind.BLUNT
+                && !"spear".equals(stack.getItem().getRegistryName().getPath());
     }
 
     private static float attackBonus(PlayerEntity attacker, LivingEntity target, float amount) {
@@ -373,10 +421,10 @@ public final class Combat {
                     attacker.getBoundingBox().inflate(5.0D), other -> other != attacker && other.isAlive()
                             && (other instanceof IMob || other instanceof PlayerEntity && !other.isAlliedTo(attacker))).size();
             if (enemies <= 1) {
-                amount += duel;
+                amount += ((WeaponItem) stack.getItem()).stats.damage * duel;
             }
             if (enemies >= 3) {
-                amount += crowd;
+                amount += ((WeaponItem) stack.getItem()).stats.damage * crowd;
             }
         }
         if (target.getHealth() < target.getMaxHealth() * 0.3F) {
@@ -410,14 +458,14 @@ public final class Combat {
         }
         Body body = Body.of(player);
         int held = using.getUseDuration() - player.getUseItemRemainingTicks();
-        int window = shield == null ? 4 : shield.parryTicks + Math.round(Plans.sum(using, Plans.PARRY));
+        int window = shield == null ? 5 : shield.parryTicks + Math.round(Plans.sum(using, Plans.PARRY));
         clash(player);
-        Fx.sparks(player, attacker != null && held <= window);
+        Fx.sparks(player, attacker != null && held <= window && body.get("weakGuard") == 0);
         Fx.impact(player, ImpactMessage.TAKEN, 0.5F);
         if (attacker != null) {
             Fx.impact(attacker, ImpactMessage.STOPPED, 0.7F);
         }
-        if (attacker != null && held <= window) {
+        if (attacker != null && held <= window && body.get("weakGuard") == 0) {
             // Parry: no damage, the attacker is thrown off and you get your counter.
             event.setAmount(0);
             event.setCanceled(true);
@@ -429,7 +477,10 @@ public final class Combat {
         }
         boolean pair = shield == null && WeaponItem.paired(player);
         float share = Math.min(1.0F, Plans.block(using) + (pair ? PAIR_BLOCK : 0));
-        float perDamage = shield != null ? shield.cost : weapon.twoHanded ? 4.0F : 5.0F;
+        float perDamage = shield != null ? shield.cost : weapon.twoHanded ? BLOCK_TWO_HANDED : BLOCK_ONE_HANDED;
+        // Heavy heads jar the arm: axes and hammers wear a guard down faster.
+        Kind blow = attacker == null ? null : kindOf(attacker.getMainHandItem());
+        perDamage *= blow == Kind.BLUNT ? 1.3F : blow == Kind.CHOP ? 1.15F : 1.0F;
         float cost = event.getAmount() * perDamage * (1 + Plans.sum(using, Plans.COST));
         if (cost > stamina(body)) {
             spend(body, cost);
@@ -472,7 +523,7 @@ public final class Combat {
         if (player.isBlocking() && player.getUseItem().getItem() == Items.SHIELD
                 && event.getSource().getDirectEntity() != null && player.invulnerableTime <= 10) {
             Body body = Body.of(player);
-            spend(body, event.getAmount() * 3.5F);
+            spend(body, event.getAmount() * 2.0F);
             if (stamina(body) <= 0) {
                 player.getCooldowns().addCooldown(Items.SHIELD, 60);
                 player.stopUsingItem();
@@ -508,12 +559,7 @@ public final class Combat {
 
         if (attacker instanceof PlayerEntity) {
             Body own = Body.of(attacker);
-            if (own.get("aim") > 0 && own.get("charge") < 100) {
-                // A swing accepted early because of lag is not weakened for it.
-                float charge = own.get("charge") / 100.0F;
-                event.setAmount(event.getAmount() / (0.2F + charge * charge * 0.8F));
-            }
-            if (own.get("counter") > 0) {
+            if (own.get("counter") > 0 && !beside(attacker, target)) {
                 own.set("counter", 0);
                 // Added after armour, so it is pure damage.
                 event.setAmount(event.getAmount() + COUNTER_DAMAGE);
@@ -521,7 +567,7 @@ public final class Combat {
             ItemStack stack = attacker.getMainHandItem();
             if (stack.getItem() instanceof WeaponItem) {
                 improve((PlayerEntity) attacker, target, stack, own, blocked, event);
-                if (!blocked) {
+                if (!blocked && !beside(attacker, target)) {
                     reward((PlayerEntity) attacker, target, own, part, event);
                 }
             }
@@ -529,11 +575,9 @@ public final class Combat {
         if (!blocked && attacker != null && attacker.getMainHandItem().getItem() instanceof ThrowingItem) {
             proc(attacker.getMainHandItem(), target, part);
         }
-        if (!blocked && attacker != null && attacker.getMainHandItem().getItem() instanceof WeaponItem) {
+        if (!blocked && attacker != null && attacker.getMainHandItem().getItem() instanceof WeaponItem
+                && !beside(attacker, target)) {
             proc(attacker.getMainHandItem(), target, part);
-            if (attacker instanceof PlayerEntity && WeaponItem.paired(attacker)) {
-                proc(attacker.getOffhandItem(), target, part);
-            }
         }
         if (!blocked) {
             if (attacker != null && attacker.getMainHandItem().getItem() instanceof WeaponItem) {
@@ -590,7 +634,7 @@ public final class Combat {
             target.hurtMarked = true;
         }
         if (attacker.getRandom().nextFloat() < Plans.sum(stack, Plans.HOOK)) {
-            interrupt(target, 40);
+            interrupt(target, 20);
         }
     }
 
@@ -635,13 +679,19 @@ public final class Combat {
         float cutLeft = armour == null ? 1 : armour.effect(Kind.CUT);
         float bluntLeft = armour == null ? 1 : armour.effect(Kind.BLUNT);
         float chopLeft = armour == null ? 1 : armour.effect(Kind.CHOP);
+        // Slow weapons get fewer tries, so each try counts for more.
+        float weight = stack.getItem() instanceof WeaponItem
+                ? Math.max(0.6F, Math.min(1.7F, 1.3F / Plans.speed(stack))) : 1.0F;
+        cutLeft *= weight;
+        bluntLeft *= weight;
+        chopLeft *= weight;
         // Each effect rolls on its own: a blueprint can add a second one.
         if (target.getRandom().nextFloat() < ((kind == Kind.CUT ? BLEED_CHANCE : 0) + Plans.sum(stack, Plans.BLEED)) * cutLeft) {
-            Wounds.bleed(target, part, player ? 400 : 160);
+            Wounds.bleed(target, part, player ? 300 : 160);
             tell(target, "bladewound.bleed_at", part);
         }
         if (target.getRandom().nextFloat() < ((kind == Kind.BLUNT ? FRACTURE_CHANCE : 0) + Plans.sum(stack, Plans.FRACT)) * bluntLeft) {
-            Wounds.fracture(target, part, player ? 2400 : 300);
+            Wounds.fracture(target, part, player ? 1200 : 300);
             tell(target, "bladewound.broke_at", part);
             if (part == Body.HEAD) {
                 target.addEffect(new EffectInstance(Effects.CONFUSION, 120));
@@ -730,6 +780,20 @@ public final class Combat {
         }
         Body body = Body.of(entity);
         body.countDown("counter");
+        body.countDown("noParry");
+        if (entity instanceof PlayerEntity) {
+            // Tapping the guard up and down must not give an endless string of parry windows.
+            boolean guarding = entity.isUsingItem() && (entity.getUseItem().getItem() instanceof WeaponItem
+                    || entity.getUseItem().getItem() instanceof BwShieldItem);
+            if (guarding && body.get("guard") == 0) {
+                body.set("guard", 1);
+                body.set("weakGuard", body.get("noParry") > 0 ? 1 : 0);
+            } else if (!guarding && body.get("guard") == 1) {
+                body.set("guard", 0);
+                body.set("weakGuard", 0);
+                body.set("noParry", PARRY_RECOVERY);
+            }
+        }
         body.countDown("spar");
         if (entity instanceof PlayerEntity && entity.isUsingItem() && drawn(entity.getUseItem())
                 && entity.getTicksUsingItem() > 20) {

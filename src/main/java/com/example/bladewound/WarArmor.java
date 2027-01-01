@@ -12,11 +12,12 @@ import net.minecraft.util.SoundEvents;
 
 /** The crusader is heavier and steadier, the caliphate warrior lighter and quicker. */
 public enum WarArmor implements IArmorMaterial {
-    CRUSADER("crusader", new int[]{2, 5, 7, 3}, 1.0F, 0.05F),
-    CALIPHATE("caliphate", new int[]{2, 5, 6, 2}, 0.0F, 0.0F),
-    PLATE("plate", new int[]{3, 6, 8, 3}, 1.5F, 0.05F),
-    BRIGANDINE("brigandine", new int[]{2, 5, 7, 2}, 0.5F, 0.0F),
-    GAMBESON("gambeson", new int[]{2, 4, 5, 2}, 0.0F, 0.0F);
+    // Vanilla takes 4% off a blow per point: full plate stops about 45%, not the 70% of diamond.
+    CRUSADER("crusader", new int[]{2, 4, 5, 2}, 0.5F, 0.05F),
+    CALIPHATE("caliphate", new int[]{1, 3, 4, 2}, 0.0F, 0.0F),
+    PLATE("plate", new int[]{2, 4, 6, 2}, 1.0F, 0.05F),
+    BRIGANDINE("brigandine", new int[]{1, 4, 5, 2}, 0.5F, 0.0F),
+    GAMBESON("gambeson", new int[]{1, 3, 3, 1}, 0.0F, 0.0F);
 
     // Boots, leggings, chestplate, helmet.
     private static final int[] DURABILITY = {13, 15, 16, 11};

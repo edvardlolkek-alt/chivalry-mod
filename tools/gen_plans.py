@@ -17,6 +17,8 @@ def weapon_class(wid, kind):
 ALL_W = 'sword dagger axe blunt pole'
 PLANS = []
 def plan(pid, slot, classes, ru, en, item, **fx):
+    for key in ('dmg', 'duel', 'crowd'):
+        if key in fx: fx[key] = round(fx[key] / 8, 2)
     PLANS.append((pid, slot, classes.split(), ru, en, item, fx))
 # swords
 plan('razor_edge', 0, 'sword', 'Бритвенная заточка', 'Razor Edge', 'flint', bleed=.15, dmg=-.5)
@@ -88,13 +90,13 @@ plan('waxed_rim', 2, 'shield', 'Вощёная кромка', 'Waxed Rim', 'hone
 
 # effect -> (ru, en, how to print, is positive good)
 FX_TEXT = {
- 'dmg': ('урона', 'damage', 'n', 1), 'spd': ('скорости удара', 'attack speed', 'p', 1), 'reach': ('к дальности', 'reach', 'n', 1),
+ 'dmg': ('урона', 'damage', 'p', 1), 'spd': ('скорости удара', 'attack speed', 'p', 1), 'reach': ('к дальности', 'reach', 'n', 1),
  'stam': ('к расходу стамины', 'stamina cost', 'p', 0), 'block': ('к силе блока', 'block strength', 'p', 1),
  'bleed': ('шанс кровотечения', 'bleed chance', 'p', 1), 'fract': ('шанс перелома', 'fracture chance', 'p', 1),
  'crack': ('шанс расколоть броню', 'armour crack chance', 'p', 1), 'pierce': ('пробития брони', 'armour pierce', 'p', 1),
  'knock': ('отбрасывание', 'knockback', 'n', 1), 'counter': ('шанс контратаки', 'counter chance', 'p', 1),
- 'heal': ('урона в лечение', 'of damage healed', 'p', 1), 'duel': ('урона по одинокому врагу', 'damage to a lone enemy', 'n', 1),
- 'crowd': ('урона, когда врагов 3+', 'damage with 3+ enemies', 'n', 1), 'execute': ('урона по раненым (<30%)', 'damage below 30% health', 'p', 1),
+ 'heal': ('урона в лечение', 'of damage healed', 'p', 1), 'duel': ('урона по одинокому врагу', 'damage to a lone enemy', 'p', 1),
+ 'crowd': ('урона, когда врагов 3+', 'damage with 3+ enemies', 'p', 1), 'execute': ('урона по раненым (<30%)', 'damage below 30% health', 'p', 1),
  'back': ('урона в спину', 'backstab damage', 'p', 1), 'hook': ('шанс сорвать блок', 'chance to break a guard', 'p', 1),
  'cost': ('к расходу стамины на блок', 'blocking stamina cost', 'p', 0), 'parry': ('к окну парирования (тики)', 'parry window (ticks)', 'n', 1),
  'bash': ('урона ударом щита', 'bash damage', 'n', 1),
